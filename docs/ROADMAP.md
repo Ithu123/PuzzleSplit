@@ -46,8 +46,9 @@ met and `STATUS.md` has been updated. Requirement IDs refer to [`SPEC.md`](SPEC.
 - **DoD:** SPEC §8 is met. **MVP reached.**
 
 ## M6 — Release
-- Codeberg repo, README with screenshots,
-  Addon Manager entry, Forgejo Actions CI with a FreeCAD AppImage.
+- GitHub repo, README with screenshots,
+  Addon Manager entry (FreeCAD/FreeCAD-addons index), GitHub Actions CI with a FreeCAD AppImage
+  (ADR-0013).
 - **DoD:** installable through the Addon Manager from a clean FreeCAD 1.1.
 
 ## Later (SHOULD/COULD, unscheduled)

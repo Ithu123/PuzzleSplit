@@ -34,8 +34,9 @@ re-litigating it.
 | [0008](0008-validate-and-warn-no-auto-avoidance.md) | Validate and warn, no automatic feature avoidance | Accepted |
 | [0009](0009-output-objects-no-export.md) | Output is document objects; no export | Accepted |
 | [0010](0010-freecad-version-and-language.md) | FreeCAD ≥ 1.1, English, no third-party deps | Accepted |
-| [0011](0011-testing-strategy.md) | Testing strategy: headless unittest + print protocol | Accepted |
-| [0012](0012-hosting-and-license.md) | Hosting on Codeberg, MIT license | Accepted |
+| [0011](0011-testing-strategy.md) | Testing strategy: headless unittest + print protocol | Accepted (CI platform amended by 0013) |
+| [0012](0012-hosting-and-license.md) | Hosting on Codeberg, MIT license | Accepted (license); hosting superseded by 0013 |
+| [0013](0013-hosting-on-github-ai-disclosure.md) | Hosting on GitHub; disclose AI-assisted development | Accepted |
 
 ## Template
 

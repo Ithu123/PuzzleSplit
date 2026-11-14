@@ -1,6 +1,7 @@
 # ADR-0012: Hosting on Codeberg, MIT license
 
-- Status: Accepted
+- Status: Accepted. The hosting part is superseded by ADR-0013 (GitHub). The MIT license stays
+  in force.
 - Date: 2026-11-14
 - Deciders: Paul Baier
 - Related: SPEC NFR-08, NFR-09, ADR-0010

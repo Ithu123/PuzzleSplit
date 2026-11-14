@@ -188,8 +188,9 @@ seams the user draws. Each piece prints on its own and the pieces fit back toget
   `FreeCADCmd` ([ADR-0011](adr/0011-testing-strategy.md)).
 - **NFR-07 Language**: code, docs, UI strings and commit messages are in English. The UI is
   translatable (Qt translation markers) from the start.
-- **NFR-08 License**: MIT. Every source file carries an SPDX header. Hosted on Codeberg
-  ([ADR-0012](adr/0012-hosting-and-license.md)).
+- **NFR-08 License and hosting**: MIT ([ADR-0012](adr/0012-hosting-and-license.md)). Every
+  source file carries an SPDX header. Hosted on GitHub. AI-assisted development is disclosed
+  in the README ([ADR-0013](adr/0013-hosting-on-github-ai-disclosure.md)).
 - **NFR-09 Distribution**: installable through FreeCAD's Addon Manager (`package.xml`).
 
 ## 7. Parameters (initial defaults)

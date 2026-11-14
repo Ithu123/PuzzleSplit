@@ -16,6 +16,13 @@ print on small beds.*
 
 It works with any printer. You decide where the seams go.
 
+## How this project is built
+
+PuzzleSplit is developed mostly by AI coding agents, working under the maintainer's direction.
+The maintainer sets the scope and makes every design decision. The decisions are recorded as
+[ADRs](docs/adr/README.md). Results are checked by automated headless tests and by real test
+prints. Commits written with an agent carry a `Co-Authored-By` trailer.
+
 ## Documentation
 
 - [Specification](docs/SPEC.md)

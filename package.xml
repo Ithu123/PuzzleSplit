@@ -6,8 +6,8 @@
   <date>2026-11-14</date>
   <maintainer email="git@p-baier.de">Paul Baier</maintainer>
   <license file="LICENSE">MIT</license>
-  <!-- Repository URL not final: Codeberg account/organisation still to be decided. -->
-  <url type="repository" branch="main">https://codeberg.org/OWNER/PuzzleSplit</url>
+  <!-- Repository URL not final: GitHub account/organisation still to be decided (ADR-0013). -->
+  <url type="repository" branch="main">https://github.com/OWNER/PuzzleSplit</url>
   <icon>puzzlesplit/gui/resources/icons/PuzzleSplit.svg</icon>
   <content>
     <workbench>

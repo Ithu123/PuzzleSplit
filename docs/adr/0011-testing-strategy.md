@@ -1,6 +1,6 @@
 # ADR-0011: Testing strategy — headless unittest + print protocol
 
-- Status: Accepted
+- Status: Accepted. The CI platform is amended by ADR-0013 (GitHub Actions).
 - Date: 2026-11-14
 - Deciders: Paul Baier (on Claude's proposal)
 - Related: SPEC NFR-06, §8, [`AGENTS.md`](../../AGENTS.md)

@@ -17,7 +17,7 @@ to push while any unchecked `BLOCKER(push)` line exists. Tick the box (`[x]`) to
 ## Decisions awaiting the owner (non-blocking)
 
 - ADR-0005 geometry approach: the M1 spike decides, using the criteria in the ADR.
-- Codeberg owner/organisation for the repository URL (`package.xml` holds the placeholder
+- GitHub owner/organisation for the repository URL (`package.xml` holds the placeholder
   `OWNER`). Needed by M6.
 
 ## M0 checklist (done)
@@ -50,3 +50,4 @@ to push while any unchecked `BLOCKER(push)` line exists. Tick the box (`[x]`) to
 |---|---|---|
 | 2026-11-14 | Claude Opus 5.5 | Prior-art research, requirements interview, SPEC v0.1, ADR-0001..0012, roadmap, agent docs, push-blocker hook. |
 | 2026-11-14 | Claude Opus 5.5 | ADR-0006/0010/0011 accepted, M0 done (owner confirmed the GUI), ADR-0006 context corrected, Q4 → FR-07. M0 code: skeleton, test runner, layering/package/fixture tests (10 green), offscreen GUI smoke test OK, dev install via symlink. |
+| 2026-11-14 | Claude Opus 5.5 | License → MIT (ADR-0012), history rewritten so all commits carry MIT. Codeberg dropped → GitHub + AI disclosure in README (ADR-0013). |
