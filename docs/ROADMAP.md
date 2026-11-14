@@ -46,7 +46,7 @@ met and `STATUS.md` has been updated. Requirement IDs refer to [`SPEC.md`](SPEC.
 - **DoD:** SPEC §8 is met. **MVP reached.**
 
 ## M6 — Release
-- ADR-0012 Accepted (**push blocker**), Codeberg repo, SPDX headers, README with screenshots,
+- Codeberg repo, README with screenshots,
   Addon Manager entry, Forgejo Actions CI with a FreeCAD AppImage.
 - **DoD:** installable through the Addon Manager from a clean FreeCAD 1.1.
 

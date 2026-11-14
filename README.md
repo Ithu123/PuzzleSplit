@@ -25,5 +25,4 @@ It works with any printer. You decide where the seams go.
 
 ## License
 
-To be decided before the first public release (see
-[ADR-0012](docs/adr/0012-hosting-and-license.md)); LGPL-2.1-or-later is proposed.
+[MIT](LICENSE). See [ADR-0012](docs/adr/0012-hosting-and-license.md) for the reasoning.

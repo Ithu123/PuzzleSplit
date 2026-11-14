@@ -11,8 +11,8 @@
 Format: `- [ ] **BLOCKER(<gate>)** description — owner — link`. The `pre-push` git hook refuses
 to push while any unchecked `BLOCKER(push)` line exists. Tick the box (`[x]`) to release it.
 
-- [ ] **BLOCKER(push)** Decide the license (LGPL-2.1-or-later proposed), then set ADR-0012 to
-  Accepted — Paul — [ADR-0012](adr/0012-hosting-and-license.md)
+- [x] **BLOCKER(push)** Decide the license → MIT, ADR-0012 Accepted (2026-11-14) — Paul —
+  [ADR-0012](adr/0012-hosting-and-license.md)
 
 ## Decisions awaiting the owner (non-blocking)
 

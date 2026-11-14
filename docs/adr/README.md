@@ -35,7 +35,7 @@ re-litigating it.
 | [0009](0009-output-objects-no-export.md) | Output is document objects; no export | Accepted |
 | [0010](0010-freecad-version-and-language.md) | FreeCAD ≥ 1.1, English, no third-party deps | Accepted |
 | [0011](0011-testing-strategy.md) | Testing strategy: headless unittest + print protocol | Accepted |
-| [0012](0012-hosting-and-license.md) | Hosting on Codeberg, license | **Proposed, blocks first push** |
+| [0012](0012-hosting-and-license.md) | Hosting on Codeberg, MIT license | Accepted |
 
 ## Template
 

@@ -1,35 +1,49 @@
-# ADR-0012: Hosting on Codeberg, license
+# ADR-0012: Hosting on Codeberg, MIT license
 
-- Status: **Proposed — BLOCKER for the first push** (see [`STATUS.md`](../STATUS.md))
+- Status: Accepted
 - Date: 2026-11-14
-- Deciders: Paul Baier (pending)
-- Related: SPEC NFR-08, NFR-09
+- Deciders: Paul Baier
+- Related: SPEC NFR-08, NFR-09, ADR-0010
 
 ## Context
 The project is public. Once code is pushed under a license, that grant cannot be revoked for the
-pushed versions. Relicensing later needs the consent of every contributor. The license must
-therefore be settled **before the first push**.
+pushed versions, so the license had to be settled before the first push. Earlier drafts of this
+ADR proposed LGPL-2.1-or-later, because that is FreeCAD's license. This decision was made from
+the project's facts, not from that draft.
 
-## Decision (proposed)
-- **Hosting:** Codeberg (Forgejo). The Addon Manager can install from any git URL.
-- **License:** **LGPL-2.1-or-later**, the same as FreeCAD. *Not yet confirmed by the owner.*
-  The `LICENSE` file in the repo is a placeholder until this ADR is Accepted.
+| Fact | Consequence for the license |
+|---|---|
+| Python workbench. It imports only FreeCAD, OCCT and PySide (all LGPL) and no third-party packages (ADR-0010). | Any common free license works. Importing LGPL code does not restrict the choice. |
+| The code is tightly bound to FreeCAD's Part API. | A company can hardly reuse it in closed form without rewriting it. Copyleft would guard against a risk that barely exists. |
+| Comparable tools (plate-splitter, CutLine3d, PrintSplitWeb) are MIT. BOSL2 is BSD-2-Clause. | With MIT, joint shapes and ideas can be exchanged in both directions without friction. |
+| Code may move into FreeCAD itself one day (which requires LGPL-2.1+ compatibility). | MIT code may be included in LGPL projects, so this is no obstacle. GPL would be one. Apache-2.0 is incompatible with LGPL-2.1. |
+| Most of the code is written by AI agents. | Whether pure AI output is protected by copyright is unclear. German law (§ 2 Abs. 2 UrhG) requires a "personal intellectual creation". Copyleft can only be enforced through copyright, so its advantage rests on shaky ground here. For a permissive license the question hardly matters in practice. |
+| One author, no external contributions yet. | Switching is easy now. Leaving copyleft later would need every contributor's consent. From MIT, a change is possible at any time. |
+
+## Decision
+- **License: MIT.** The full text is in `LICENSE`. Every source file carries
+  `SPDX-License-Identifier: MIT`. A test enforces this.
+- **Hosting: Codeberg** (Forgejo). The Addon Manager can install from any git URL. The account
+  or organisation is still to be chosen (`package.xml` holds the placeholder `OWNER`).
+- Contributions are accepted under the project license (inbound = outbound). There is no CLA.
 
 ## Options considered
-1. **LGPL-2.1-or-later** — same as FreeCAD, so code can move into FreeCAD core without friction.
-   Modified versions of PuzzleSplit must stay open. Other programs may use it without becoming
-   LGPL. There is no explicit patent clause.
-2. **MIT** — maximally permissive. Anyone may close modified versions. It is compatible with
-   FreeCAD, but improvements can disappear into closed forks.
-3. **GPL-3.0-or-later** — strongest copyleft. Anything combined with it must be GPL. This
-   complicates any use inside FreeCAD (LGPL) core.
+1. **MIT** — short, widely understood, matches the neighbouring tools, can be included in
+   FreeCAD (LGPL), and does not depend on the AI-copyright question. Chosen.
+2. **LGPL-2.1-or-later** — the usual choice around FreeCAD, and a reasonable one. But it was
+   written for C libraries, not Python applications. Terms like "Library" and "work that uses the
+   Library" apply only vaguely to a workbench plugin. Its main benefit, "modified versions stay
+   open", carries little weight here (see the table).
+3. **GPL-3.0-or-later** — strongest copyleft. It would block inclusion in FreeCAD core.
+4. **Apache-2.0** — has a patent clause, but is incompatible with LGPL-2.1, so it would block
+   inclusion in FreeCAD core.
 
-Compatibility notes:
-- MIT/BSD code (e.g. plate-splitter and CutLine3d, both MIT; BOSL2, verify its license before
-  porting) may be ported with attribution.
-- GPL code must not be copied in unless the project license becomes GPL.
+This is not legal advice. It is a deliberate choice for a hobby open-source project.
 
 ## Consequences
-- After acceptance: add SPDX headers (`# SPDX-License-Identifier: LGPL-2.1-or-later`) to all
-  source files, and set `<license>` in `package.xml`.
-- Contributions are accepted under the project license (inbound = outbound). There is no CLA.
+- Anyone may use, modify and redistribute PuzzleSplit, including in closed or commercial
+  products, as long as they keep the copyright notice and license text.
+- MIT/BSD code from other projects may be ported with attribution. GPL or LGPL code must not
+  be copied into this repository, because that would change the license of the combined work.
+  FreeCAD itself is only *imported*, which is fine.
+- `package.xml` declares `MIT`.

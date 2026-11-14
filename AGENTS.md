@@ -25,6 +25,9 @@ does.**
 - **Layering (ADR-0006):** `puzzlesplit/core` and `puzzlesplit/feature` must never import
   `FreeCADGui` or `PySide`. `tests/test_layering.py` enforces this.
 - **No third-party Python packages** (ADR-0010).
+- **License MIT** (ADR-0012). Every `.py` file starts with
+  `# SPDX-License-Identifier: MIT` (enforced by `tests/test_package.py`). Never copy GPL/LGPL
+  code into the repo. MIT/BSD code only with attribution.
 - **Tests:** every behaviour change comes with headless tests. Name them after requirement IDs
   (`test_fr11_…`). Run the full suite before you declare work done.
 - **Never push** while `STATUS.md` has an unchecked `BLOCKER(push)` (a git hook enforces this).

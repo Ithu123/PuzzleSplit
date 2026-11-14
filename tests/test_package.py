@@ -40,6 +40,23 @@ class TestPackage(unittest.TestCase):
         classes = {n.name for n in tree.body if isinstance(n, ast.ClassDef)}
         self.assertIn(classname, classes)
 
+    def test_nfr08_license_is_mit(self):
+        self.assertEqual(self._text("p:license"), "MIT")
+        with open(os.path.join(ROOT, "LICENSE"), encoding="utf-8") as fh:
+            self.assertTrue(fh.readline().startswith("MIT License"))
+
+    def test_nfr08_spdx_header_in_every_python_file(self):
+        missing = []
+        for dirpath, dirs, files in os.walk(ROOT):
+            dirs[:] = [d for d in dirs if not d.startswith(".") and d not in ("build", "__pycache__")]
+            for name in files:
+                if name.endswith(".py"):
+                    path = os.path.join(dirpath, name)
+                    with open(path, encoding="utf-8") as fh:
+                        if fh.readline().strip() != "# SPDX-License-Identifier: MIT":
+                            missing.append(os.path.relpath(path, ROOT))
+        self.assertEqual(missing, [])
+
     def test_entry_points_compile(self):
         for name in ("Init.py", "InitGui.py"):
             with self.subTest(name=name):
