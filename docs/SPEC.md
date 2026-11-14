@@ -1,0 +1,238 @@
+# PuzzleSplit — Specification
+
+Status: **Draft v0.1** · Last updated: 2026-11-14 · Owner: Paul Baier
+
+This document defines **what** PuzzleSplit does. **Why** a decision was made lives in
+[`adr/`](adr/README.md). **Where we are** lives in [`STATUS.md`](STATUS.md). **What comes next**
+lives in [`ROADMAP.md`](ROADMAP.md).
+
+Requirement IDs (`FR-…`, `NFR-…`) are stable. Never renumber them. Mark dropped requirements as
+*withdrawn* instead of deleting them. Tests and commits reference these IDs.
+
+Priorities: **MUST** = MVP · **SHOULD** = planned after MVP · **COULD** = idea, not scheduled.
+
+---
+
+## 1. Problem
+
+Hobby 3D printers have small beds (e.g. 250 × 210 mm, 180 × 180 mm). Flat objects such as
+signs, panels, binder inserts and trays are often larger than the bed. Today the user has three
+options, and none of them works well:
+
+- **Slicer cut tools** (PrusaSlicer, Bambu Studio, Orca) cut with one plane and allow only one
+  dovetail per cut. There is no free-form seam, and they know nothing about the model's features.
+- **Browser mesh splitters** (plate-splitter, CutLine3d, …) work on STL. They are not
+  parametric, know nothing about the CAD model, and add a round trip out of the CAD tool.
+- **Manual FreeCAD work**: sketch → extrude → *Part ▸ Split ▸ Slice apart*. Each joint is
+  modelled by hand, and clearance has to be handled by hand too. It breaks when the model changes.
+
+See [`research/prior-art.md`](research/prior-art.md).
+
+## 2. Goal
+
+A **FreeCAD workbench** that splits a finished, plate-like solid into interlocking pieces along
+seams the user draws. Each piece prints on its own and the pieces fit back together. The split is
+**parametric**: when the model or the seam sketch changes, the pieces recompute.
+
+> One sentence: *Select solid + seam sketch → get puzzle pieces with correct clearance and
+> warnings where the result will be weak.*
+
+## 3. Scope
+
+### In scope
+- Plate-like (2.5D) solids: a dominant plane, called the *plate plane*. Seams cut
+  perpendicular to it ([ADR-0002](adr/0002-scope-plate-like-solids-only.md)).
+- Input: FreeCAD BRep solids only ([ADR-0003](adr/0003-input-brep-solids-only.md)).
+- Seams defined by user sketches, which may be straight, polyline or curved
+  ([ADR-0004](adr/0004-user-drawn-seams-printer-agnostic.md)).
+- Interlocking joints placed along seams, preferably in thick material
+  ([ADR-0007](adr/0007-joint-placement-by-material-height.md)).
+- Validation with warnings instead of automatic feature avoidance
+  ([ADR-0008](adr/0008-validate-and-warn-no-auto-avoidance.md)).
+- A generator for clearance test coupons.
+- Usable from scripts (`FreeCADCmd`, headless) and from the GUI.
+
+### Out of scope (non-goals)
+| Non-goal | Why |
+|---|---|
+| Mesh/STL input | Other tools do this well already; BRep is our advantage. |
+| Cuts that are not perpendicular to the plate plane; curved/3D parts | 2.5D keeps geometry robust; this may be revisited by a new ADR. |
+| Printer profiles, bed presets, auto-arranging on build plates | Printer-agnostic; the slicer arranges. |
+| Export (STL/3MF/STEP) | FreeCAD already exports selected objects ([ADR-0009](adr/0009-output-objects-no-export.md)). |
+| Automatic seam routing | Research-level problem; the user draws seams. |
+| Automatic grid layout from a max size | Decided against; the user draws seams. A max size is only checked. |
+
+## 4. Glossary
+
+| Term | Meaning |
+|---|---|
+| **Base solid** | The finished solid that is split. Any FreeCAD object with a valid `Shape` containing ≥ 1 solid. |
+| **Plate plane** | The plane the plate lies in. Defined by the seam sketch's placement. Its normal is the *split direction*. |
+| **Seam** | A wire in a seam sketch along which the solid is divided. It is open (crossing the outline) or closed (cutting out an island). |
+| **Region** | A 2D face in the plate plane bounded by seams and the outer bounding box. 1 region → 1 piece. |
+| **Piece** | Result solid = base solid ∩ extruded (shrunk) region. |
+| **Joint** | Interlocking 2D profile (e.g. jigsaw knob, dovetail) inserted into a seam. It protrudes from the *male* side into the *female* side. |
+| **Joint footprint** | The 2D area a joint occupies (knob plus surrounding socket wall). |
+| **Material height** | The local extent of the base solid along the split direction inside a joint footprint. |
+| **Clearance** | The gap width between two mating faces after splitting (not per side). |
+| **Butt section** | A part of a seam without joints: a plain straight or curved gap. |
+| **Coupon** | A small test print of one joint type at several clearances. |
+
+## 5. Functional requirements
+
+### 5.1 Input and setup
+- **FR-01 MUST** Accept one base object whose shape contains ≥ 1 valid solid. Reject meshes,
+  invalid shapes, and shells without solids, with a clear message.
+- **FR-02 MUST** Accept one or more seam sketches. All of them must share the same plate plane,
+  within tolerance; otherwise reject with a message.
+- **FR-03 MUST** Treat each connected wire in a seam sketch as one seam. Open seams must cross the
+  outline of the base solid's projection or end on another seam (T-junction). Closed seams cut out
+  islands. Construction geometry is ignored.
+- **FR-04 MUST** Support straight lines, polylines, arcs and B-splines in seams.
+- **FR-05 MUST** Support several seams, including crossing seams (X and T junctions).
+- **FR-06 MUST** Work with any orientation of the plate plane (not just XY).
+- **FR-07 MUST** If no large planar face of the base solid is parallel to the seam sketch
+  plane, emit a warning and compute anyway. Cuts always run perpendicular to the sketch.
+
+### 5.2 Splitting
+- **FR-10 MUST** Produce one piece per region that intersects the base solid. Regions that
+  produce no material are dropped silently.
+- **FR-11 MUST** Apply the clearance so that mating faces of adjacent pieces are exactly
+  `Clearance` apart, along butt sections and joints alike (tolerance ≤ 0.01 mm).
+- **FR-12 MUST** Cut each piece through the full extent of the base solid along the split
+  direction. No partial-depth cuts.
+- **FR-13 MUST** Keep each piece in its assembled position, in the base solid's coordinates.
+- **FR-14 SHOULD** Name pieces predictably and stably (`Piece_01` …), and keep the numbering stable
+  when parameters change but the topology of regions does not.
+
+### 5.3 Joints
+- **FR-20 MUST** Provide the joint types **Jigsaw knob** and **Dovetail**. Both are parameterised
+  2D profiles: width, depth, neck/angle and corner radius.
+- **FR-21 MUST** Orient each joint along the local seam normal, so that joints work on curved
+  seams.
+- **FR-22 MUST** Offer placement modes per seam:
+  - *Auto*: joints prefer thick material, see FR-24.
+  - *Even*: N joints or a pitch.
+  - *Manual*: positions given as points or parameters along the seam.
+- **FR-23 MUST** Let the user flip the male/female side per seam. Default: alternate along the
+  seam.
+- **FR-24 MUST** In *Auto* mode, sample the material height along the seam. Place joints only
+  where the whole joint footprint has material height ≥ `MinJointHeight` (default 2.0 mm). Where
+  no such place exists, leave a butt section and emit a warning (FR-41).
+- **FR-25 MUST** Keep joints a minimum distance away from seam ends, junctions and other joints
+  (`JointMargin`).
+- **FR-26 SHOULD** Add an optional glue groove along butt sections.
+- **FR-27 COULD** Add further joint types: butterfly key (separate key pieces), lap/step joint,
+  dowel holes.
+
+### 5.4 Validation and warnings
+- **FR-40 MUST** Check every piece: valid shape, exactly one solid, no sliver solids
+  (volume < `MinPieceVolume`).
+- **FR-41 MUST** Warn when a joint or its footprint:
+  - intersects a hole, edge or cavity of the base solid,
+  - lies in material thinner than `MinJointHeight`,
+  - leaves a wall thinner than `MinWall` around the socket.
+- **FR-42 MUST** If `MaxPartSize` (X × Y, optional, empty = off) is set, warn about every piece
+  whose smallest-area bounding rectangle in the plate plane does not fit, in any rotation.
+- **FR-43 MUST** Expose warnings both as data (a property readable from scripts) and in the GUI
+  (task panel list, pieces coloured in the 3D view).
+- **FR-44 MUST NOT** Move seams or joints automatically to avoid features
+  ([ADR-0008](adr/0008-validate-and-warn-no-auto-avoidance.md)). Warnings may suggest a shift.
+
+### 5.5 Parametric object and output
+- **FR-50 MUST** Implement the split as a parametric document object (`PuzzleSplit::Split`,
+  FeaturePython). It links the base object and the seam sketches and holds all parameters as
+  properties. It recomputes when an input changes.
+- **FR-51 MUST** Make every piece available as its own document object, linked to the split
+  object, so that FreeCAD's normal export and selection work on single pieces
+  ([ADR-0009](adr/0009-output-objects-no-export.md)).
+- **FR-52 MUST** Hide the base object and the seam sketches after a split is created; restore
+  them when it is deleted.
+- **FR-53 SHOULD** Provide an *exploded view* toggle that spreads the pieces apart for
+  inspection, without changing their placement for export.
+- **FR-54 COULD** Engrave piece IDs and orientation marks on the underside of each piece.
+
+### 5.6 Test coupon
+- **FR-60 MUST** Provide a command and a script function that create coupon pieces for a chosen
+  joint type and parameters at a series of clearances (default 0.05 to 0.30 mm in 0.05 mm steps).
+  Each pair carries its clearance value, engraved.
+
+### 5.7 Scripting API
+- **FR-70 MUST** Make all functionality reachable from Python without the GUI:
+  ```python
+  import puzzlesplit
+  split = puzzlesplit.make_split(base, [seam_sketch], clearance=0.15,
+                                 joint="jigsaw", placement="auto")
+  doc.recompute()
+  split.Warnings          # list[str]
+  split.Pieces            # list of piece objects
+  ```
+- **FR-71 MUST** Provide a pure-geometry function that has no document side effects
+  (`puzzlesplit.core.split_shape(shape, seams, params) -> SplitResult`).
+
+## 6. Non-functional requirements
+
+- **NFR-01 Platform**: FreeCAD ≥ 1.1 on Linux, Windows and macOS
+  ([ADR-0010](adr/0010-freecad-version-and-language.md)). Development reference: FreeCAD 1.1.4
+  flatpak.
+- **NFR-02 Dependencies**: no third-party Python packages. Only FreeCAD, Part, Sketcher, PySide
+  (GUI layer) and the stdlib.
+- **NFR-03 Layering**: the `core` package must not import `FreeCADGui` or `PySide`
+  ([ADR-0006](adr/0006-layered-architecture.md)).
+- **NFR-04 Robustness**: no OCC boolean between faces that coincide by construction. Pieces are
+  made by intersecting with regions that overlap the solid's faces generously
+  ([ADR-0005](adr/0005-geometry-via-shrunk-region-extrusion.md)).
+- **NFR-05 Performance**: a 300 × 230 mm plate with 1 seam and 6 joints recomputes in < 5 s on a
+  typical desktop. A 3 × 3 grid of seams recomputes in < 30 s.
+- **NFR-06 Testability**: every MUST requirement has at least one headless test, run with
+  `FreeCADCmd` ([ADR-0011](adr/0011-testing-strategy.md)).
+- **NFR-07 Language**: code, docs, UI strings and commit messages are in English. The UI is
+  translatable (Qt translation markers) from the start.
+- **NFR-08 License**: *to be decided before the first push.* LGPL-2.1-or-later is proposed.
+  Hosted on Codeberg ([ADR-0012](adr/0012-hosting-and-license.md), push blocker).
+- **NFR-09 Distribution**: installable through FreeCAD's Addon Manager (`package.xml`).
+
+## 7. Parameters (initial defaults)
+
+| Property | Default | Notes |
+|---|---|---|
+| `Clearance` | 0.15 mm | Gap between mating faces. Calibrate with a coupon. |
+| `JointType` | Jigsaw | Jigsaw / Dovetail |
+| `JointWidth` | 10 mm | Along the seam |
+| `JointDepth` | 6 mm | Perpendicular to the seam |
+| `JointNeckRatio` / `DovetailAngle` | 0.5 / 15° | Type-specific |
+| `Placement` | Auto | Auto / Even / Manual |
+| `JointCount` / `JointPitch` | — / 40 mm | *Even* mode |
+| `MinJointHeight` | 2.0 mm | *Auto* mode and warnings |
+| `JointMargin` | 5 mm | From seam ends, junctions and other joints |
+| `MinWall` | 1.2 mm | Around sockets |
+| `MinPieceVolume` | 1 mm³ | Sliver detection |
+| `MaxPartSize` | empty | Optional, e.g. `250x210` |
+| `FlipSide` | Alternate | Per seam |
+
+The defaults are educated guesses. The coupon (FR-60) and the acceptance prints (§8) will
+calibrate them.
+
+## 8. Acceptance (MVP definition of done)
+
+The MVP is done when **both reference projects are split with PuzzleSplit, printed, assembled
+and hold**, and the automated tests pass:
+
+1. **A4+ CD binder page.** Larger than A4, 1.0 mm base plate, 3.5 mm rim and ribs, binder holes,
+   snap posts for CDs. The seam runs along a widened rib between the CDs. The joints sit in the
+   rib (*Auto* placement), and the thin plate gets a butt section. Reference model: the user's
+   `CD-Ordner/CD-Ordnerseite.py` (single-CD version) in the workshop folder.
+2. **Sign.** A plate with a recessed pocket. Letters are printed separately and pressed into the
+   pocket. The pocket floor is thin, so the seam passes between letters and the joints sit in the
+   raised frame.
+3. All MUST requirements are covered by green headless tests.
+
+## 9. Open questions
+
+| # | Question | Blocking |
+|---|---|---|
+| Q1 | Material-height sampling: ray casts on a grid in the footprint vs. a common-volume ratio. Accuracy vs. speed? | M2 |
+| Q2 | Exposing pieces: `Part::CompoundFilter` children (like *Explode compound*) or custom FeaturePython pieces? | M3 |
+| Q3 | Male/female rule at X/T junctions and on closed seams. | M2 |
+| ~~Q4~~ | ~~Plate plane when the seam sketch is not parallel to any face~~ → resolved 2026-11-14: warn and compute (FR-07). | — |
+| Q5 | Icons and naming in the UI. | M4 |

@@ -1,0 +1,12 @@
+#!/bin/sh
+# Refuse to push while docs/STATUS.md lists an unchecked push blocker.
+# Activate once per clone:  git config core.hooksPath .githooks
+status="$(git rev-parse --show-toplevel)/docs/STATUS.md"
+open=$(grep -nE '^\s*- \[ \] \*\*BLOCKER\(push\)\*\*' "$status" 2>/dev/null)
+if [ -n "$open" ]; then
+    echo "pre-push: open push blockers in docs/STATUS.md:" >&2
+    echo "$open" >&2
+    echo "Resolve them (tick the box) before pushing." >&2
+    exit 1
+fi
+exit 0
