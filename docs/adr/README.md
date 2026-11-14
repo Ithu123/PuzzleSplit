@@ -29,7 +29,7 @@ re-litigating it.
 | [0003](0003-input-brep-solids-only.md) | Input: BRep solids only, no meshes | Accepted |
 | [0004](0004-user-drawn-seams-printer-agnostic.md) | User-drawn seams, printer-agnostic | Accepted |
 | [0005](0005-geometry-via-shrunk-region-extrusion.md) | Geometry via shrunk 2D regions, extruded and intersected | Proposed (M1 spike decides) |
-| [0006](0006-layered-architecture.md) | Layered architecture: core / feature / gui | Proposed |
+| [0006](0006-layered-architecture.md) | Layered architecture: core / feature / gui | Accepted |
 | [0007](0007-joint-placement-by-material-height.md) | Joint placement by local material height | Accepted |
 | [0008](0008-validate-and-warn-no-auto-avoidance.md) | Validate and warn, no automatic feature avoidance | Accepted |
 | [0009](0009-output-objects-no-export.md) | Output is document objects; no export | Accepted |

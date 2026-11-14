@@ -1,8 +1,8 @@
 # ADR-0006: Layered architecture — core / feature / gui
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-14
-- Deciders: Claude (proposal), Paul Baier (pending)
+- Deciders: Paul Baier (on Claude's proposal)
 - Related: SPEC FR-50, FR-70, FR-71, NFR-03, NFR-06
 
 ## Context

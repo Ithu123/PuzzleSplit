@@ -3,8 +3,7 @@
 > Update this file at the **end of every working session** (see `AGENTS.md`). Keep it short:
 > it describes the present, not history. History is in git and the session log below.
 
-**Current milestone:** M0 — Foundation. Code and automated checks are done. Only the owner's
-visual check in the GUI is missing.
+**Current milestone:** M1 — Core spike (not started). M0 is done.
 **Last updated:** 2026-11-14
 
 ## Blockers
@@ -17,13 +16,11 @@ to push while any unchecked `BLOCKER(push)` line exists. Tick the box (`[x]`) to
 
 ## Decisions awaiting the owner (non-blocking)
 
-- ADR-0006 layered architecture: context corrected (GUI is the primary use case). Waiting for
-  the owner's confirmation. M0 already uses this layout. Changing it now would cost minutes.
 - ADR-0005 geometry approach: the M1 spike decides, using the criteria in the ADR.
 - Codeberg owner/organisation for the repository URL (`package.xml` holds the placeholder
   `OWNER`). Needed by M6.
 
-## M0 checklist
+## M0 checklist (done)
 
 - [x] Package skeleton `puzzlesplit/{core,feature,gui}`, `Init.py`, `InitGui.py`, `package.xml`,
   icon
@@ -34,13 +31,11 @@ to push while any unchecked `BLOCKER(push)` line exists. Tick the box (`[x]`) to
   (offscreen)
 - [x] Dev install: symlink `~/.var/app/org.freecad.FreeCAD/data/FreeCAD/v1-1/Mod/PuzzleSplit`
   → repo
-- [ ] **Owner:** start FreeCAD, check that the *PuzzleSplit* workbench with its icon appears in
-  the workbench selector (it is still empty)
+- [x] Owner: the *PuzzleSplit* workbench appears in the FreeCAD GUI (confirmed 2026-11-14)
 
 ## Next steps
 
-1. Owner: the GUI check above, and a decision on ADR-0006.
-2. M1: spike for ADR-0005 — `core.split_shape` with one straight seam, clearance, Even-placed
+1. M1: spike for ADR-0005 — `core.split_shape` with one straight seam, clearance, Even-placed
    jigsaw/dovetail, validation basics, timing on `plain_plate` and `plate_with_rib`.
 
 ## Known risks
@@ -54,4 +49,4 @@ to push while any unchecked `BLOCKER(push)` line exists. Tick the box (`[x]`) to
 | Date | Agent | Summary |
 |---|---|---|
 | 2026-11-14 | Claude Opus 5.5 | Prior-art research, requirements interview, SPEC v0.1, ADR-0001..0012, roadmap, agent docs, push-blocker hook. |
-| 2026-11-14 | Claude Opus 5.5 | ADR-0010/0011 accepted, ADR-0006 context corrected, Q4 → FR-07. M0 code: skeleton, test runner, layering/package/fixture tests (10 green), offscreen GUI smoke test OK, dev install via symlink. |
+| 2026-11-14 | Claude Opus 5.5 | ADR-0006/0010/0011 accepted, M0 done (owner confirmed the GUI), ADR-0006 context corrected, Q4 → FR-07. M0 code: skeleton, test runner, layering/package/fixture tests (10 green), offscreen GUI smoke test OK, dev install via symlink. |
