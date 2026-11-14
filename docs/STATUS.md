@@ -40,6 +40,12 @@ to push while any unchecked `BLOCKER(push)` line exists. Tick the box (`[x]`) to
   cross the whole part.
 - 38 tests green. ADR-0005 is Accepted (the spike numbers are in the ADR).
 - Demo: `examples/demo_straight_seam.py` → `build/demo_straight_seam.FCStd`.
+- Interim GUI test until M3/M4: `examples/split_selection.py` (select solid + seam sketch, run it
+  in the Python console). It was tried headless on the owner's A4 CD page
+  (`~/Nextcloud/Werkstatt/3 D Druck/CD-Ordner_Test/CD-Ordnerseite.FCStd`, 4 CDs, PartDesign body)
+  with one seam at y = 0: 2 valid pieces, 248.3 × 156.4 mm each (fit 250 × 210), 6 joints,
+  ≈ 2 s. The rib at y = 0 is only 2 mm wide, so the joints sit mostly in the 1 mm plate. That is
+  the M2 case.
 
 ## Next steps
 
