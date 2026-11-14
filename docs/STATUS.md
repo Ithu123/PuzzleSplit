@@ -3,7 +3,7 @@
 > Update this file at the **end of every working session** (see `AGENTS.md`). Keep it short:
 > it describes the present, not history. History is in git and the session log below.
 
-**Current milestone:** M1 — Core spike (not started). M0 is done.
+**Current milestone:** M2 — Real seams (not started). M0 and M1 are done.
 **Last updated:** 2026-11-14
 
 ## Blockers
@@ -16,7 +16,6 @@ to push while any unchecked `BLOCKER(push)` line exists. Tick the box (`[x]`) to
 
 ## Decisions awaiting the owner (non-blocking)
 
-- ADR-0005 geometry approach: the M1 spike decides, using the criteria in the ADR.
 - GitHub owner/organisation for the repository URL (`package.xml` holds the placeholder
   `OWNER`). Needed by M6.
 
@@ -33,13 +32,30 @@ to push while any unchecked `BLOCKER(push)` line exists. Tick the box (`[x]`) to
   → repo
 - [x] Owner: the *PuzzleSplit* workbench appears in the FreeCAD GUI (confirmed 2026-11-14)
 
+## M1 result (done)
+
+- `puzzlesplit.core.split_shape(shape, seam_shapes, placement, params)` works for straight
+  seams (one or more, diagonal included), jigsaw/dovetail/none joints, *Even* placement
+  (count or pitch), alternate/left/right sides, and warnings for FR-07 and FR-40. Seams must
+  cross the whole part.
+- 38 tests green. ADR-0005 is Accepted (the spike numbers are in the ADR).
+- Demo: `examples/demo_straight_seam.py` → `build/demo_straight_seam.FCStd`.
+
 ## Next steps
 
-1. M1: spike for ADR-0005 — `core.split_shape` with one straight seam, clearance, Even-placed
-   jigsaw/dovetail, validation basics, timing on `plain_plate` and `plate_with_rib`.
+1. M2: polylines, arcs, B-splines; X/T junctions; closed seams (FR-03..05). Today
+   `core/seams.py` accepts only single straight lines (`straight_seam`).
+2. M2: *Auto* placement by material height (FR-24, Q1), *Manual* placement, junction flip rules
+   (Q3), FR-41/42 warnings.
+3. Fixtures "CD page A4+" and "sign" for the M2 DoD.
 
 ## Known risks
 
+- Jigsaw defaults (8 × 8 mm) give a very short neck (≈ 0.5 mm). It works, but the shape and the
+  defaults should be calibrated with the coupon (FR-60) and test prints.
+- *Even* placement only skips gaps where there is no material at all (e.g. a notch or a
+  through-hole). Thin material under a joint (a pocket floor, a 1 mm plate beside a rib) is not
+  detected yet. That is FR-24/FR-41 (M2).
 - Seams drawn exactly on vertical model faces → coincident faces in booleans (ADR-0005).
 - Speed of material-height sampling (ADR-0007, Q1).
 - 1 mm plates: joints only work in ribs/frames. The design guidance must be clear (ADR-0007).
@@ -51,3 +67,4 @@ to push while any unchecked `BLOCKER(push)` line exists. Tick the box (`[x]`) to
 | 2026-11-14 | Claude Opus 5.5 | Prior-art research, requirements interview, SPEC v0.1, ADR-0001..0012, roadmap, agent docs, push-blocker hook. |
 | 2026-11-14 | Claude Opus 5.5 | ADR-0006/0010/0011 accepted, M0 done (owner confirmed the GUI), ADR-0006 context corrected, Q4 → FR-07. M0 code: skeleton, test runner, layering/package/fixture tests (10 green), offscreen GUI smoke test OK, dev install via symlink. |
 | 2026-11-14 | Claude Opus 5.5 | License → MIT (ADR-0012), history rewritten so all commits carry MIT. Codeberg dropped → GitHub + AI disclosure in README (ADR-0013). |
+| 2026-11-14 | Claude Opus 5.5 | M1: core split for straight seams, jigsaw/dovetail, Even placement, validation basics; 38 tests green; ADR-0005 accepted (0.2–0.3 s per split, gap exact); demo script. |

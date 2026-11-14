@@ -199,8 +199,8 @@ seams the user draws. Each piece prints on its own and the pieces fit back toget
 |---|---|---|
 | `Clearance` | 0.15 mm | Gap between mating faces. Calibrate with a coupon. |
 | `JointType` | Jigsaw | Jigsaw / Dovetail |
-| `JointWidth` | 10 mm | Along the seam |
-| `JointDepth` | 6 mm | Perpendicular to the seam |
+| `JointWidth` | 8 mm | Widest extent along the seam (jigsaw: head diameter) |
+| `JointDepth` | 8 mm | Perpendicular to the seam. Jigsaw needs > `JointWidth`/2 to lock. |
 | `JointNeckRatio` / `DovetailAngle` | 0.5 / 15° | Type-specific |
 | `Placement` | Auto | Auto / Even / Manual |
 | `JointCount` / `JointPitch` | — / 40 mm | *Even* mode |

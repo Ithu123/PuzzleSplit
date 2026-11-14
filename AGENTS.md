@@ -72,6 +72,7 @@ docs/ROADMAP.md    when
 docs/STATUS.md     where we are now
 docs/research/     background (prior art, …)
 docs/prints/       physical test-print logs (from M5)
+examples/          runnable demos; output goes to build/
 puzzlesplit/       python package: core/ feature/ gui/   (ADR-0006)
 tests/             unittest suite + fixtures + run_tests.py
 Init.py InitGui.py package.xml   FreeCAD addon entry points (from M0)

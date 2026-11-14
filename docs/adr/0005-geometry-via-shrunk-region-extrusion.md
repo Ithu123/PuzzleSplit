@@ -1,8 +1,8 @@
 # ADR-0005: Geometry via shrunk 2D regions, extruded and intersected
 
-- Status: Proposed — the M1 spike decides. It becomes Accepted if, on the 300 × 230 mm reference
-  plate, all pieces are valid single solids, FR-11 clearance holds, and NFR-05 timing is met.
-  Otherwise a new ADR switches to option 2 (kerf).
+- Status: Accepted (2026-11-14, by the spike criteria agreed with the owner: on the 300 × 230 mm
+  reference plates all pieces are valid single solids, FR-11 clearance holds, NFR-05 timing is
+  met). The evidence is in the section *Spike result* below.
 - Date: 2026-11-14
 - Deciders: Claude (proposal), Paul Baier (agreed to the spike criteria, 2026-11-14)
 - Related: SPEC FR-10..13, NFR-04, NFR-05
@@ -44,3 +44,12 @@ Build everything in the 2D sketch plane, then make **one 3D intersection per pie
   Mitigation: validation (FR-40/41), plus OCC fuzzy booleans as an option.
 - Concave corners of regions become arcs of radius `Clearance / 2`. This is harmless.
 - The M1 spike must measure NFR-05 timings on a 300 × 230 mm reference plate.
+
+## Spike result (M1, 2026-11-14)
+Measured with `tests/test_core_split.py` on FreeCAD 1.1.4:
+- `plain_plate` (300 × 230 × 2) and `plate_with_rib` (1 mm plate, 3.5 mm rim and rib), one
+  straight seam, 4–6 jigsaw or dovetail joints: 2 valid single-solid pieces, zero overlap.
+- Gap between the pieces = clearance to < 1e-9 mm, on straight sections and around arcs alike.
+  With clearance 0, the piece volumes sum exactly to the base volume.
+- Time per split: 0.20–0.28 s (NFR-05 target < 5 s).
+- Diagonal seams, two seams, and arbitrary plate orientations (FR-06) work the same way.

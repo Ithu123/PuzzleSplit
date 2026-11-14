@@ -28,7 +28,7 @@ re-litigating it.
 | [0002](0002-scope-plate-like-solids-only.md) | Scope: plate-like (2.5D) solids only | Accepted |
 | [0003](0003-input-brep-solids-only.md) | Input: BRep solids only, no meshes | Accepted |
 | [0004](0004-user-drawn-seams-printer-agnostic.md) | User-drawn seams, printer-agnostic | Accepted |
-| [0005](0005-geometry-via-shrunk-region-extrusion.md) | Geometry via shrunk 2D regions, extruded and intersected | Proposed (M1 spike decides) |
+| [0005](0005-geometry-via-shrunk-region-extrusion.md) | Geometry via shrunk 2D regions, extruded and intersected | Accepted |
 | [0006](0006-layered-architecture.md) | Layered architecture: core / feature / gui | Accepted |
 | [0007](0007-joint-placement-by-material-height.md) | Joint placement by local material height | Accepted |
 | [0008](0008-validate-and-warn-no-auto-avoidance.md) | Validate and warn, no automatic feature avoidance | Accepted |
