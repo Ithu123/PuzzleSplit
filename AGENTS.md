@@ -40,6 +40,17 @@ does.**
   ```bash
   flatpak run --command=FreeCADCmd org.freecad.FreeCAD tests/run_tests.py
   ```
+  Subset: `flatpak run --env=PS_TESTS='test_layering*' --command=FreeCADCmd org.freecad.FreeCAD
+  tests/run_tests.py`. Never pass extra CLI arguments: FreeCADCmd treats them as files to open.
+- GUI smoke test (real GUI, offscreen; result also in `build/gui_smoke.log`, because the GUI
+  redirects `print`):
+  ```bash
+  flatpak run --env=QT_QPA_PLATFORM=offscreen org.freecad.FreeCAD tests/gui_smoke.py
+  ```
+- Dev install: `~/.var/app/org.freecad.FreeCAD/data/FreeCAD/v1-1/Mod/PuzzleSplit` is a symlink to
+  this repo. Code changes take effect after restarting FreeCAD.
+- FreeCAD 1.1.4 bundles Python 3.13. Scripts must `sys.stdout.flush()` before `os._exit()`,
+  otherwise output is lost.
 - ⚠ The flatpak sandbox **cannot see the host's `/tmp`**. Scripts run by FreeCAD must read and
   write inside the repo (use `build/`, which is gitignored).
 - There is no pytest in FreeCAD's Python. Use stdlib `unittest` (ADR-0011).

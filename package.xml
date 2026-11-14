@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
+<package format="1" xmlns="https://wiki.freecad.org/Package_Metadata">
+  <name>PuzzleSplit</name>
+  <description>Split plate-like solids into interlocking puzzle pieces along user-drawn seams, so large flat parts print on small beds.</description>
+  <version>0.0.1</version>
+  <date>2026-11-14</date>
+  <maintainer email="git@p-baier.de">Paul Baier</maintainer>
+  <license file="LICENSE">MIT</license>
+  <!-- Repository URL not final: Codeberg account/organisation still to be decided. -->
+  <url type="repository" branch="main">https://codeberg.org/OWNER/PuzzleSplit</url>
+  <icon>puzzlesplit/gui/resources/icons/PuzzleSplit.svg</icon>
+  <content>
+    <workbench>
+      <classname>PuzzleSplitWorkbench</classname>
+      <subdirectory>./</subdirectory>
+      <freecadmin>1.1.0</freecadmin>
+      <tag>3D printing</tag>
+      <tag>split</tag>
+      <tag>puzzle</tag>
+    </workbench>
+  </content>
+</package>
