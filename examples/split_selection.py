@@ -2,8 +2,9 @@
 """Interim GUI test (before M3/M4): split the selected solid along the selected seam sketch.
 
 In FreeCAD:
-  1. Draw a sketch with the seam(s): straight lines only for now, each line running from
-     outside the part, across it, to outside again.
+  1. Draw a sketch with the seam(s): lines, polylines, arcs or B-splines. An open seam runs
+     from outside the part, across it, to outside again, or ends on another seam
+     (T-junction). Seams may cross. A closed seam (e.g. a circle) cuts out an island.
   2. Select the solid (e.g. the Body) first, then the sketch (Ctrl+click in the tree).
   3. In the Python console (View > Panels > Python console):
        exec(open("/home/paulbaier/development/PuzzleSplit/examples/split_selection.py").read())
@@ -19,14 +20,15 @@ import Part
 from puzzlesplit.core import SplitParams, split_shape
 
 PARAMS = SplitParams(
-    clearance=0.15,        # mm gap between mating faces
-    joint_type="jigsaw",   # "jigsaw", "dovetail" or "none"
+    clearance=0.15,          # mm gap between mating faces
+    joint_type="jigsaw",     # "jigsaw", "dovetail" or "none"
     joint_width=8.0,
     joint_depth=8.0,
-    joint_count=0,         # 0 = derive from joint_pitch
+    placement="auto",        # "auto" (only where material >= min_joint_height), "even", "manual"
     joint_pitch=40.0,
+    min_joint_height=2.0,
+    max_part_size="250x210",  # warn about pieces that do not fit the bed; None = off
 )
-MAX_SIZE = (250.0, 210.0)  # only used for the size report; set to None to skip
 
 
 def seam_shapes(sketch):
@@ -34,14 +36,6 @@ def seam_shapes(sketch):
     shape = sketch.Shape.copy()
     shape.Placement = sketch.getGlobalPlacement()
     return list(shape.Edges)
-
-
-def fits(piece, size):
-    """Rough check: does the piece's XY bounding box fit the bed, straight or rotated 90°?"""
-    bb = piece.BoundBox
-    w, h = sorted((bb.XLength, bb.YLength))
-    a, b = sorted(size)
-    return w <= a and h <= b
 
 
 def run(base, sketch, params=PARAMS, doc=None):
@@ -59,11 +53,8 @@ def run(base, sketch, params=PARAMS, doc=None):
     print(f"PuzzleSplit: {len(result.pieces)} pieces, {len(result.joints)} joints")
     for i, piece in enumerate(result.pieces):
         bb = piece.BoundBox
-        note = ""
-        if MAX_SIZE:
-            note = "fits" if fits(piece, MAX_SIZE) else f"TOO BIG for {MAX_SIZE[0]:g} x {MAX_SIZE[1]:g}"
         print(f"  Piece_{i + 1:02d}: {bb.XLength:.1f} x {bb.YLength:.1f} x {bb.ZLength:.2f} mm, "
-              f"{piece.Volume / 1000:.1f} cm³  {note}")
+              f"{piece.Volume / 1000:.1f} cm³")
     for w in result.warnings:
         print("  WARNING", w)
     return result

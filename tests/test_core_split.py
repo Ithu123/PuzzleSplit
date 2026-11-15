@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""M1: core.split_shape with straight seams (ADR-0005 spike, SPEC FR-01..22, FR-40, NFR-05)."""
+"""core.split_shape with straight seams (ADR-0005 spike, SPEC FR-01..22, FR-40, NFR-05)."""
 
 import time
 import unittest
@@ -21,6 +21,7 @@ def vseam(x, y0=-10.0, y1=240.0):
 
 
 def split(base, seams, placement=IDENTITY, **kw):
+    kw.setdefault("placement", "even")  # the M1 tests are about Even placement
     return split_shape(base, seams, placement, SplitParams(**kw))
 
 
@@ -41,11 +42,6 @@ class TestInput(unittest.TestCase):
     def test_fr03_rejects_seam_ending_inside_part(self):
         with self.assertRaisesRegex(ValueError, "outside the part"):
             split(fixtures.plain_plate(), [vseam(150, y0=50)])
-
-    def test_rejects_non_straight_seam_in_m1(self):
-        arc = Part.Arc(V(150, -10, 0), V(160, 115, 0), V(150, 240, 0)).toShape()
-        with self.assertRaisesRegex(ValueError, "straight"):
-            split(fixtures.plain_plate(), [arc])
 
     def test_rejects_invalid_params(self):
         with self.assertRaises(ValueError):

@@ -37,6 +37,9 @@ re-litigating it.
 | [0011](0011-testing-strategy.md) | Testing strategy: headless unittest + print protocol | Accepted (CI platform amended by 0013) |
 | [0012](0012-hosting-and-license.md) | Hosting on Codeberg, MIT license | Accepted (license); hosting superseded by 0013 |
 | [0013](0013-hosting-on-github-ai-disclosure.md) | Hosting on GitHub; disclose AI-assisted development | Accepted |
+| [0014](0014-material-height-by-row-sections.md) | Material height by vertical sections along parallel rows (Q1) | Accepted |
+| [0015](0015-seam-topology-and-open-ends.md) | Seam topology, open ends and junction margins | Accepted |
+| [0016](0016-joint-sides-at-junctions-and-closed-seams.md) | Joint sides on closed seams and at junctions (Q3) | Accepted |
 
 ## Template
 

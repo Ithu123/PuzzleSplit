@@ -29,6 +29,18 @@ class TestFixtures(unittest.TestCase):
         rib = 8 * 226 * 2.5
         self.assertAlmostEqual(s.Volume, plate + rim + rib, places=3)
 
+    def test_cd_page_a4plus(self):
+        s = fixtures.cd_page_a4plus()
+        self.assertSingleValidSolid(s)
+        bb = s.BoundBox
+        self.assertGreater(bb.XLength * bb.YLength, 210 * 297)   # larger than A4
+        self.assertAlmostEqual(bb.ZLength, 3.5, places=6)
+
+    def test_sign(self):
+        s = fixtures.sign()
+        self.assertSingleValidSolid(s)
+        self.assertAlmostEqual(s.BoundBox.ZLength, fixtures.SIGN_T, places=6)
+
 
 if __name__ == "__main__":
     unittest.main()

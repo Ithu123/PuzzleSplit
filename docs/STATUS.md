@@ -3,8 +3,8 @@
 > Update this file at the **end of every working session** (see `AGENTS.md`). Keep it short:
 > it describes the present, not history. History is in git and the session log below.
 
-**Current milestone:** M2 — Real seams (not started). M0 and M1 are done.
-**Last updated:** 2026-11-14
+**Current milestone:** M3 — Parametric feature (not started). M2 is done.
+**Last updated:** 2026-11-15
 
 ## Blockers
 
@@ -47,23 +47,45 @@ to push while any unchecked `BLOCKER(push)` line exists. Tick the box (`[x]`) to
   ≈ 2 s. The rib at y = 0 is only 2 mm wide, so the joints sit mostly in the 1 mm plate. That is
   the M2 case.
 
+## M2 result (done)
+
+- ADR-0014..0016 Accepted by the owner (2026-11-15); SPEC Q1 and Q3 resolved.
+- Seams: lines, polylines, arcs, B-splines and mixed chains; several seams; X and T junctions
+  (between sketches and inside one sketch); closed seams cut out islands (FR-03..05).
+  New modules `core/path.py`, `heights.py`, `placement.py`, `intervals.py`.
+- Placement *Auto* (default, by material height), *Even*, *Manual* (mm along the seam or
+  points); per-seam placement/flip/positions via `SeamOptions` (FR-22..25).
+- Warnings: `joint-hits-feature`, `joint-thin-material`, `joint-thin-wall` (FR-41),
+  `piece-too-large` with rotation (FR-42), `butt-section` (FR-24), `joint-margin` (FR-25).
+- Fixtures `cd_page_a4plus` (2 × 2 CDs, 20 mm ribs) and `sign` (pocket, 1 mm floor): 4 resp. 2
+  valid pieces, joints only in ribs/frame, no warnings with a 250 × 210 bed.
+- 103 tests green. Timings: 1 seam 0.4–0.6 s, CD page 2.1 s, sign (B-spline) 2.1 s, 3 × 3
+  grid 1.5 s.
+- Demo: `examples/demo_reference_parts.py` → `build/demo_reference_parts.FCStd`.
+- Tried on the owner's real A4 CD page (2 mm rib at y = 0): *Auto* places no joints and warns
+  `butt-section`; *Even* places 6 joints, each flagged `joint-thin-material` (1.0 mm). For
+  joints the rib must be ≈ 18.4 mm wide (2 × (JointDepth + MinWall), ADR-0007).
+
 ## Next steps
 
-1. M2: polylines, arcs, B-splines; X/T junctions; closed seams (FR-03..05). Today
-   `core/seams.py` accepts only single straight lines (`straight_seam`).
-2. M2: *Auto* placement by material height (FR-24, Q1), *Manual* placement, junction flip rules
-   (Q3), FR-41/42 warnings.
-3. Fixtures "CD page A4+" and "sign" for the M2 DoD.
+1. Optional for the owner: run `examples/demo_reference_parts.py`, open
+   `build/demo_reference_parts.FCStd` and look at the pieces.
+2. M3: `PuzzleSplit::Split` FeaturePython, pieces as child objects (resolve Q2), `make_split()`
+   (FR-50..52, 70). Map `SeamOptions` to properties (seam index → placement/flip/positions).
+3. M3: FR-14 stable piece names (today pieces are sorted by region centre).
 
 ## Known risks
 
 - Jigsaw defaults (8 × 8 mm) give a very short neck (≈ 0.5 mm). It works, but the shape and the
   defaults should be calibrated with the coupon (FR-60) and test prints.
-- *Even* placement only skips gaps where there is no material at all (e.g. a notch or a
-  through-hole). Thin material under a joint (a pocket floor, a 1 mm plate beside a rib) is not
-  detected yet. That is FR-24/FR-41 (M2).
+- Material-height rows are 1 mm apart across the seam; features narrower than that between
+  two rows can be missed (ADR-0014). Exact along the seam.
+- Junction zones (17 mm) are conservative for right angles; on acute crossings a knob may still
+  come close to the other seam (ADR-0015). FR-40 would report a broken piece.
 - Seams drawn exactly on vertical model faces → coincident faces in booleans (ADR-0005).
-- Speed of material-height sampling (ADR-0007, Q1).
+- Seam numbers follow the drawing order; redrawing a line can renumber seams and move
+  per-seam settings to another seam (ADR-0016). M3 must handle this.
+- Free-form (B-spline) seams cost ~2 s because their rows are polylines (ADR-0014).
 - 1 mm plates: joints only work in ribs/frames. The design guidance must be clear (ADR-0007).
 
 ## Session log
@@ -74,3 +96,5 @@ to push while any unchecked `BLOCKER(push)` line exists. Tick the box (`[x]`) to
 | 2026-11-14 | Claude Opus 5.5 | ADR-0006/0010/0011 accepted, M0 done (owner confirmed the GUI), ADR-0006 context corrected, Q4 → FR-07. M0 code: skeleton, test runner, layering/package/fixture tests (10 green), offscreen GUI smoke test OK, dev install via symlink. |
 | 2026-11-14 | Claude Opus 5.5 | License → MIT (ADR-0012), history rewritten so all commits carry MIT. Codeberg dropped → GitHub + AI disclosure in README (ADR-0013). |
 | 2026-11-14 | Claude Opus 5.5 | M1: core split for straight seams, jigsaw/dovetail, Even placement, validation basics; 38 tests green; ADR-0005 accepted (0.2–0.3 s per split, gap exact); demo script. |
+| 2026-11-15 | Claude Opus 5.5 | M2: curved/poly seams, junctions, closed seams, Auto/Manual placement, FR-41/42 warnings, CD page and sign fixtures; 103 tests green; ADR-0014..0016 proposed (Q1, Q3). Glossary extended (placement modes, seam direction, knob/socket, …), ADR-0014..0016 reworded for clarity. |
+| 2026-11-15 | Claude Opus 5.5 | Owner accepted ADR-0014..0016; Q1/Q3 resolved; M2 closed and committed. |

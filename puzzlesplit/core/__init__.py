@@ -6,8 +6,8 @@ Forbidden: FreeCADGui, PySide*, ``puzzlesplit.feature``, ``puzzlesplit.gui``.
 Enforced by tests/test_layering.py.
 """
 
-from .params import SplitParams
+from .params import SeamOptions, SplitParams
 from .result import JointInfo, SplitResult, SplitWarning
 from .split import split_shape
 
-__all__ = ["SplitParams", "SplitResult", "SplitWarning", "JointInfo", "split_shape"]
+__all__ = ["SeamOptions", "SplitParams", "SplitResult", "SplitWarning", "JointInfo", "split_shape"]

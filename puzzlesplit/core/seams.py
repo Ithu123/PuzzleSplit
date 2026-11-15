@@ -1,140 +1,154 @@
 # SPDX-License-Identifier: MIT
-"""Seam handling in the local sketch frame (z = split direction).
+"""Seams in the local sketch frame (z = split direction): topology, ends, jointed outline.
 
-M1 scope: every seam is one straight line segment. Polylines, arcs, splines and junction rules
-follow in M2 (ROADMAP).
+FR-03..05, FR-21, ADR-0015. A seam is a ``Path`` plus what the split needs to know about it:
+which ends sit on another seam (T-junctions), where other seams cross it, and its corners.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import Part
 from FreeCAD import Vector
 
+from . import intervals as iv
 from . import joints as jt
+from .path import NODE_TOL, build_paths
 from .result import JointInfo, SplitWarning
 
-TOL = 1e-6
+Z_TOL = 1e-6
 
 
 @dataclass
-class StraightSeam:
+class Seam:
     index: int
-    start: Vector      # drawn start point, local frame, z = 0
-    end: Vector
-    direction: Vector  # unit vector start -> end
+    path: object                                   # path.Path
+    attached: list = field(default_factory=lambda: [False, False])  # start/end on a seam
+    junctions: list = field(default_factory=list)  # u of crossings and T-junctions
+    corners: list = field(default_factory=list)    # u of kinks (FR-25)
+    connectors: list = field(default_factory=list)  # tiny edges that close T-junction gaps
+    rows: dict = field(default_factory=dict)       # {v: heights.Profile} (ADR-0014)
+    material: list = field(default_factory=list)   # u intervals with material on the seam
+
+    @property
+    def closed(self):
+        return self.path.closed
 
     @property
     def length(self):
-        return (self.end - self.start).Length
+        return self.path.length
 
 
-def straight_seam(index, shape):
-    """Turn a seam shape (local frame) into a StraightSeam, or raise ValueError."""
-    edges = shape.Edges
-    if len(edges) != 1 or not isinstance(edges[0].Curve, Part.Line):
-        raise ValueError(f"seam {index}: only single straight lines are supported so far (M1)")
-    p0, p1 = edges[0].Vertexes[0].Point, edges[0].Vertexes[1].Point
-    if abs(p0.z) > 1e-6 or abs(p1.z) > 1e-6:
-        raise ValueError(f"seam {index}: does not lie in the sketch plane")
-    p0, p1 = Vector(p0.x, p0.y, 0), Vector(p1.x, p1.y, 0)
-    if (p1 - p0).Length < TOL:
-        raise ValueError(f"seam {index}: has zero length")
-    return StraightSeam(index, p0, p1, (p1 - p0).normalize())
+def make_seams(edges):
+    """Build seams from all seam edges (local frame). Raises ValueError on bad input."""
+    for e in edges:
+        bb = e.BoundBox
+        if abs(bb.ZMin) > Z_TOL or abs(bb.ZMax) > Z_TOL:
+            raise ValueError("all seams must lie in the plane of the seam sketch (FR-02)")
+    if not edges:
+        raise ValueError("no seams given")
+    seams = [Seam(i, p) for i, p in enumerate(build_paths(edges))]
+    shapes = [s.path.shape() for s in seams]
+    for i, a in enumerate(seams):
+        for j in range(i + 1, len(seams)):
+            b = seams[j]
+            section = shapes[i].section(shapes[j])
+            if any(e.Length > NODE_TOL for e in section.Edges):
+                raise ValueError(f"seams {i} and {j} overlap; seams may only cross or touch")
+            for vx in section.Vertexes:
+                a.junctions.append(a.path.u_of_point(vx.Point)[1])
+                b.junctions.append(b.path.u_of_point(vx.Point)[1])
+    for s in seams:
+        if s.closed:
+            continue
+        for end, u in ((0, 0.0), (1, s.length)):
+            p = s.path.point(u)
+            for other in seams:
+                if other is s:
+                    continue
+                d, uo = other.path.u_of_point(p)
+                if d < NODE_TOL:
+                    s.attached[end] = True
+                    s.junctions.append(u)
+                    other.junctions.append(uo)
+                    if d > 1e-9:
+                        s.connectors.append(Part.LineSegment(p, other.path.point(uo)).toShape())
+                    break
+    for s in seams:
+        s.junctions = sorted({round(u, 7) for u in s.junctions})
+        s.corners = s.path.corners()
+    return seams
 
 
-def material_intervals(local_shape, seam, reach, zmin, zmax):
-    """Intervals of ``u`` (along the infinite seam line) where the seam passes through material.
+def _curtain(edge, zmin, zmax):
+    e = edge.copy()
+    e.translate(Vector(0, 0, zmin - 1))
+    return e.extrude(Vector(0, 0, zmax - zmin + 2))
 
-    ``reach`` extends the line on both sides so that material beyond the drawn end points is
-    found too. Returns a sorted list of merged ``(u0, u1)``.
+
+def _extension(seam, end, reach):
+    """Straight line continuing an open seam end outwards (ADR-0015)."""
+    if end == 0:
+        p, t = seam.path.point(0.0), -seam.path.tangent(0.0)
+    else:
+        p, t = seam.path.point(seam.length), seam.path.tangent(seam.length)
+    return Part.LineSegment(p, p + t * reach).toShape()
+
+
+def check_ends(local_shape, seam, reach, zmin, zmax):
+    """FR-03: an open seam must end outside the part or on another seam.
+
+    The free ends are extended straight outwards (so that the seam divides the whole part).
+    That extension must not touch material.
     """
-    a = seam.start - seam.direction * reach
-    b = seam.end + seam.direction * reach
-    curtain = Part.LineSegment(Vector(a.x, a.y, zmin - 1), Vector(b.x, b.y, zmin - 1)).toShape()
-    curtain = curtain.extrude(Vector(0, 0, zmax - zmin + 2))
-    section = local_shape.common(curtain)
-    spans = []
-    for face in section.Faces:
-        us = [(p - seam.start).dot(seam.direction)
-              for edge in face.Edges for p in edge.discretize(8)]
-        spans.append((min(us), max(us)))
-    spans.sort()
-    merged = []
-    for u0, u1 in spans:
-        if merged and u0 <= merged[-1][1] + TOL:
-            merged[-1] = (merged[-1][0], max(merged[-1][1], u1))
-        else:
-            merged.append((u0, u1))
-    return merged
-
-
-def check_crossing(seam, intervals):
-    """FR-03: an open seam must cross the part outline at both ends."""
-    if not intervals:
-        return [SplitWarning("seam-no-material", f"seam {seam.index} does not touch the part",
-                             seam=seam.index)]
-    if intervals[0][0] < TOL or intervals[-1][1] > seam.length - TOL:
-        raise ValueError(f"seam {seam.index}: both ends must lie outside the part "
-                         "(draw the seam across the whole part)")
-    return []
-
-
-def even_positions(seam, intervals, params):
-    """FR-22 *Even* placement. Returns ``(positions, warnings)``."""
     warnings = []
-    if params.joint_type == "none" or not intervals:
-        return [], warnings
-    hw = params.joint_width / 2.0
-    m = params.joint_margin
-    start, end = intervals[0][0], intervals[-1][1]
-    span = end - start
-    wanted = params.joint_count or max(1, int(round(span / params.joint_pitch)))
-    n = wanted
-    while n > 0 and (span / n < params.joint_width + m or span / (2 * n) < hw + m):
-        n -= 1
-    if n < wanted:
-        msg = (f"seam {seam.index}: room for {n} of {wanted} joints"
-               if n else f"seam {seam.index}: too short for joints, left as a butt seam")
-        warnings.append(SplitWarning("joints-reduced", msg, seam=seam.index))
-    positions = []
-    for i in range(n):
-        u = start + (i + 0.5) * span / n
-        if any(u - hw >= u0 - TOL and u + hw <= u1 + TOL for u0, u1 in intervals):
-            positions.append(u)
-        else:
-            warnings.append(SplitWarning(
-                "joint-dropped-no-material",
-                f"seam {seam.index}: joint at {u:.1f} mm dropped, it would hang over a gap or hole",
-                seam=seam.index))
-    return positions, warnings
+    if not seam.material:
+        warnings.append(SplitWarning("seam-no-material", f"seam {seam.index} does not touch the part",
+                                     seam=seam.index))
+    if seam.closed:
+        return warnings
+    for end, name in ((0, "start"), (1, "end")):
+        if seam.attached[end]:
+            continue
+        u = 0.0 if end == 0 else seam.length
+        lo, hi = (0.0, 1e-3) if end == 0 else (seam.length - 1e-3, seam.length)
+        inside = seam.material and seam.rows[0.0].min_over(lo, hi) > 0
+        section = local_shape.common(_curtain(_extension(seam, end, reach), zmin, zmax))
+        if inside:
+            raise ValueError(
+                f"seam {seam.index}: its {name} lies inside the part. Open seams must end "
+                "outside the part (draw the seam across the whole part) or on another seam")
+        if any(f.Area > 1e-6 for f in section.Faces):
+            raise ValueError(
+                f"seam {seam.index}: its {name} lies outside the part, but continuing it straight "
+                "on would cut the part again; draw the seam further out")
+    return warnings
 
 
-def sides_for(count, flip):
-    if flip == "left":
-        return [1] * count
-    if flip == "right":
-        return [-1] * count
-    return [1 if i % 2 == 0 else -1 for i in range(count)]
-
-
-def jointed_wire(seam, positions, sides, params, reach):
-    """The seam as a wire with joint profiles inserted, extended by ``reach`` at both ends."""
-    a_ext = seam.start - seam.direction * reach
-    b_ext = seam.end + seam.direction * reach
-    profile = jt.profile_for(params)
+def jointed_edges(seam, positions, sides, params, reach):
+    """All edges of the seam with joint profiles inserted, plus the end extensions."""
+    path = seam.path
+    profile = jt.profile_for(params) if positions else None
+    cuts = []
+    if profile:
+        a = profile[0]
+        cuts = [(u - a, u + a) for u in positions]
+        if seam.closed:
+            cuts = iv.wrap(cuts, path.length)
     edges = []
-    current = a_ext
+    for lo, hi in iv.subtract([(0.0, path.length)], cuts):
+        edges.extend(path.edges_between(lo, hi))
     for u, side in zip(positions, sides):
         a, items = profile
-        to3d = jt.frame_mapper(seam.start, seam.direction, side)
-        p_in = to3d((-a, 0.0), u)
-        edges.append(Part.LineSegment(current, p_in).toShape())
-        edges.extend(jt.place_profile(items, to3d, u))
-        current = to3d((a, 0.0), u)
-    edges.append(Part.LineSegment(current, b_ext).toShape())
-    return Part.Wire(edges)
+        to3d = jt.frame_mapper(path.point(u), path.tangent(u), side)
+        edges.extend(jt.place_profile(items, to3d, path.point(u - a), path.point(u + a)))
+    if not seam.closed:
+        for end in (0, 1):
+            if not seam.attached[end]:
+                edges.append(_extension(seam, end, reach))
+    edges.extend(seam.connectors)
+    return edges
 
 
 def joint_infos(seam, positions, sides, to_global):
-    return [JointInfo(seam.index, u, s, to_global(seam.start + seam.direction * u))
+    return [JointInfo(seam.index, u, s, to_global(seam.path.point(u)))
             for u, s in zip(positions, sides)]

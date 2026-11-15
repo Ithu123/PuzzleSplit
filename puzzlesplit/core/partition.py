@@ -23,12 +23,29 @@ def regions(outer, seam_wires):
     return faces
 
 
+def shrink(region, d):
+    """``region`` shrunk by ``d``: the outline moves in, holes grow. ``None`` if nothing is left.
+
+    ``makeOffset2D`` on a face with holes loses the holes, so each wire is offset on its own.
+    """
+    outer = Part.Face(region.OuterWire).makeOffset2D(-d, 0, False, False, False)
+    if not outer.Faces:
+        return None
+    holes = [Part.Face(w).makeOffset2D(d, 0, False, False, False)
+             for w in region.Wires if not w.isSame(region.OuterWire)]
+    if holes:
+        outer = outer.cut(holes)
+        if not outer.Faces:
+            return None
+    return outer
+
+
 def piece_for_region(local_shape, region, clearance, zmin, zmax):
     """``local_shape`` ∩ (region shrunk by clearance/2, extruded through the whole part)."""
     face = region
     if clearance > 0:
-        face = region.makeOffset2D(-clearance / 2.0, 0, False, False, False)
-        if not face.Faces:
+        face = shrink(region, clearance / 2.0)
+        if face is None:
             return None
     face = face.copy()
     face.translate(Vector(0, 0, zmin - 1))

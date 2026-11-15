@@ -57,22 +57,31 @@ def profile_for(params):
 
 
 def frame_mapper(origin, direction, side):
-    """Map ``(u, v)`` to a 3D point on the seam frame. ``side`` = +1 (left) or -1 (right)."""
+    """Map ``(u, v)`` to a 3D point in the seam frame at ``origin``.
+
+    ``direction`` is the unit seam tangent, ``side`` = +1 (knob to the left) or -1 (right).
+    """
     normal = Vector(-direction.y, direction.x, 0)
 
-    def to3d(uv, u0):
+    def to3d(uv):
         u, v = uv
-        return origin + direction * (u0 + u) + normal * (side * v)
+        return origin + direction * u + normal * (side * v)
 
     return to3d
 
 
-def place_profile(items, to3d, u0):
-    """Edges of a profile placed at seam parameter ``u0``."""
+def place_profile(items, to3d, first=None, last=None):
+    """Edges of a profile. ``first``/``last`` replace its two points on the seam line, so the
+    profile meets a curved seam exactly (FR-21)."""
     edges = []
-    for item in items:
+    for k, item in enumerate(items):
+        pts = [to3d(uv) for uv in item[1:]]
+        if k == 0 and first is not None:
+            pts[0] = first
+        if k == len(items) - 1 and last is not None:
+            pts[-1] = last
         if item[0] == "line":
-            edges.append(Part.LineSegment(to3d(item[1], u0), to3d(item[2], u0)).toShape())
+            edges.append(Part.LineSegment(*pts).toShape())
         else:
-            edges.append(Part.Arc(to3d(item[1], u0), to3d(item[2], u0), to3d(item[3], u0)).toShape())
+            edges.append(Part.Arc(*pts).toShape())
     return edges

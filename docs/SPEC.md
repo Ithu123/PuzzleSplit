@@ -1,6 +1,6 @@
 # PuzzleSplit — Specification
 
-Status: **Draft v0.1** · Last updated: 2026-11-14 · Owner: Paul Baier
+Status: **Draft v0.2** · Last updated: 2026-11-15 · Owner: Paul Baier
 
 This document defines **what** PuzzleSplit does. **Why** a decision was made lives in
 [`adr/`](adr/README.md). **Where we are** lives in [`STATUS.md`](STATUS.md). **What comes next**
@@ -72,10 +72,25 @@ seams the user draws. Each piece prints on its own and the pieces fit back toget
 | **Region** | A 2D face in the plate plane bounded by seams and the outer bounding box. 1 region → 1 piece. |
 | **Piece** | Result solid = base solid ∩ extruded (shrunk) region. |
 | **Joint** | Interlocking 2D profile (e.g. jigsaw knob, dovetail) inserted into a seam. It protrudes from the *male* side into the *female* side. |
+| **Knob** | The protruding part of a joint. It belongs to the *male* piece. |
+| **Socket** | The matching recess in the neighbouring (*female*) piece that takes the knob, with `Clearance` all round. Every joint is one knob plus one socket. |
 | **Joint footprint** | The 2D area a joint occupies (knob plus surrounding socket wall). |
 | **Material height** | The local extent of the base solid along the split direction inside a joint footprint. |
 | **Clearance** | The gap width between two mating faces after splitting (not per side). |
 | **Butt section** | A part of a seam without joints: a plain straight or curved gap. |
+| **Open / closed seam** | An open seam has two ends; it runs across the part or ends on another seam. A closed seam returns to its start (circle, closed polyline) and cuts out an island. |
+| **Seam direction** | Every seam runs from a start to an end. A single line or arc runs the way it was drawn in the Sketcher (first point → second point). For a chain of edges, the edge drawn first decides. Closed seams always run counter-clockwise, seen from the front of the sketch. The direction defines *position along the seam* and *left/right* ([ADR-0015](adr/0015-seam-topology-and-open-ends.md), [ADR-0016](adr/0016-joint-sides-at-junctions-and-closed-seams.md)). |
+| **Position along the seam** (`u`) | Distance in mm from the seam's start, measured along the seam (also around curves). |
+| **Joint side** (`FlipSide`) | Where the knob points, seen when walking along the seam direction and looking at the sketch from the front: *left*, *right*, or *alternate* (left, right, left, …). |
+| **Placement mode** | How joints are spread along a seam (FR-22): *Auto*, *Even* or *Manual*. |
+| **Auto** (placement) | The program measures the material height along the seam and places joints only where the whole footprint has at least `MinJointHeight` (e.g. in a rib or frame), about one per `JointPitch`. Elsewhere the seam stays a butt section. Default. |
+| **Even** (placement) | `JointCount` joints, or one per `JointPitch`, spread evenly over the seam, regardless of the material. Joints in thin material are kept and reported. |
+| **Manual** (placement) | The user gives the joint positions (mm along the seam, or points). They are used exactly as given and only checked. |
+| **Junction** | A point where seams meet: *X* (two seams cross) or *T* (a seam ends on another seam). |
+| **Corner** | A point where a seam changes direction abruptly (by more than 20°), e.g. a polyline vertex. |
+| **Exclusion zone** | A stretch around a junction or corner where no joint is placed (FR-25). |
+| **Continuation** | The straight extension of a free seam end beyond the part, added internally so the seam divides everything ([ADR-0015](adr/0015-seam-topology-and-open-ends.md)). |
+| **Row** | A line parallel to the seam at a fixed distance, along which the material height is measured ([ADR-0014](adr/0014-material-height-by-row-sections.md)). |
 | **Coupon** | A small test print of one joint type at several clearances. |
 
 ## 5. Functional requirements
@@ -87,7 +102,9 @@ seams the user draws. Each piece prints on its own and the pieces fit back toget
   within tolerance; otherwise reject with a message.
 - **FR-03 MUST** Treat each connected wire in a seam sketch as one seam. Open seams must cross the
   outline of the base solid's projection or end on another seam (T-junction). Closed seams cut out
-  islands. Construction geometry is ignored.
+  islands. Construction geometry is ignored. Free ends are continued straight along their end
+  tangent; that continuation must not cut the part again
+  ([ADR-0015](adr/0015-seam-topology-and-open-ends.md)).
 - **FR-04 MUST** Support straight lines, polylines, arcs and B-splines in seams.
 - **FR-05 MUST** Support several seams, including crossing seams (X and T junctions).
 - **FR-06 MUST** Work with any orientation of the plate plane (not just XY).
@@ -118,7 +135,9 @@ seams the user draws. Each piece prints on its own and the pieces fit back toget
   seam.
 - **FR-24 MUST** In *Auto* mode, sample the material height along the seam. Place joints only
   where the whole joint footprint has material height ≥ `MinJointHeight` (default 2.0 mm). Where
-  no such place exists, leave a butt section and emit a warning (FR-41).
+  no such place exists, leave a butt section and emit a warning (FR-41): one warning per stretch
+  between junctions that gets no joint at all
+  ([ADR-0014](adr/0014-material-height-by-row-sections.md)).
 - **FR-25 MUST** Keep joints a minimum distance away from seam ends, junctions and other joints
   (`JointMargin`).
 - **FR-26 SHOULD** Add an optional glue groove along butt sections.
@@ -208,6 +227,7 @@ seams the user draws. Each piece prints on its own and the pieces fit back toget
 | `JointMargin` | 5 mm | From seam ends, junctions and other joints |
 | `MinWall` | 1.2 mm | Around sockets |
 | `MinPieceVolume` | 1 mm³ | Sliver detection |
+| `SampleStep` | 1 mm | Max distance between material-height rows across the seam (ADR-0014) |
 | `MaxPartSize` | empty | Optional, e.g. `250x210` |
 | `FlipSide` | Alternate | Per seam |
 
@@ -232,8 +252,8 @@ and hold**, and the automated tests pass:
 
 | # | Question | Blocking |
 |---|---|---|
-| Q1 | Material-height sampling: ray casts on a grid in the footprint vs. a common-volume ratio. Accuracy vs. speed? | M2 |
+| ~~Q1~~ | ~~Material-height sampling: ray casts on a grid in the footprint vs. a common-volume ratio. Accuracy vs. speed?~~ → resolved 2026-11-15: vertical sections along parallel rows ([ADR-0014](adr/0014-material-height-by-row-sections.md)) | — |
 | Q2 | Exposing pieces: `Part::CompoundFilter` children (like *Explode compound*) or custom FeaturePython pieces? | M3 |
-| Q3 | Male/female rule at X/T junctions and on closed seams. | M2 |
+| ~~Q3~~ | ~~Male/female rule at X/T junctions and on closed seams.~~ → resolved 2026-11-15: sides per seam, closed seams counter-clockwise ([ADR-0016](adr/0016-joint-sides-at-junctions-and-closed-seams.md)) | — |
 | ~~Q4~~ | ~~Plate plane when the seam sketch is not parallel to any face~~ → resolved 2026-11-14: warn and compute (FR-07). | — |
 | Q5 | Icons and naming in the UI. | M4 |
