@@ -95,10 +95,12 @@ def _extension(seam, end, reach):
 
 
 def check_ends(local_shape, seam, reach, zmin, zmax):
-    """FR-03: an open seam must end outside the part or on another seam.
+    """FR-03: an open seam must end outside the part, exactly on its outline, or on another seam.
 
     The free ends are extended straight outwards (so that the seam divides the whole part).
-    That extension must not touch material.
+    That extension may touch the part at the seam end (end on the outline), but it must not
+    run through material: right at the end that means the end is inside the part, further
+    out it means the extension would cut the part again (ADR-0015).
     """
     warnings = []
     if not seam.material:
@@ -109,15 +111,26 @@ def check_ends(local_shape, seam, reach, zmin, zmax):
     for end, name in ((0, "start"), (1, "end")):
         if seam.attached[end]:
             continue
-        u = 0.0 if end == 0 else seam.length
-        lo, hi = (0.0, 1e-3) if end == 0 else (seam.length - 1e-3, seam.length)
-        inside = seam.material and seam.rows[0.0].min_over(lo, hi) > 0
-        section = local_shape.common(_curtain(_extension(seam, end, reach), zmin, zmax))
-        if inside:
+        ext = _extension(seam, end, reach)
+        start = ext.Vertexes[0].Point
+        direction = ext.Vertexes[1].Point - start
+        direction.normalize()
+        section = local_shape.common(_curtain(ext, zmin, zmax))
+        spans = []   # extent of each section face along the continuation, from the seam end
+        for f in section.Faces:
+            if f.Area <= 1e-6:
+                continue
+            s = [(q - start).dot(direction) for e in f.Edges
+                 for q in e.discretize(Deflection=0.01)]
+            spans.append((min(s), max(s)))
+        # An end exactly on the outline (snapped in the Sketcher) only touches the part; an
+        # end that is less than NODE_TOL inside it counts as on the outline, too.
+        if any(lo < NODE_TOL and hi > NODE_TOL for lo, hi in spans):
             raise ValueError(
                 f"seam {seam.index}: its {name} lies inside the part. Open seams must end "
-                "outside the part (draw the seam across the whole part) or on another seam")
-        if any(f.Area > 1e-6 for f in section.Faces):
+                "outside the part or exactly on its outline (draw the seam across the whole "
+                "part) or on another seam")
+        if any(lo >= NODE_TOL for lo, hi in spans):
             raise ValueError(
                 f"seam {seam.index}: its {name} lies outside the part, but continuing it straight "
                 "on would cut the part again; draw the seam further out")

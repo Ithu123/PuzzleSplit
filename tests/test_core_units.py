@@ -7,8 +7,9 @@ import unittest
 import Part
 from FreeCAD import Vector as V
 
+import fixtures
 from puzzlesplit.core import intervals as iv
-from puzzlesplit.core.heights import Profile, row_offsets
+from puzzlesplit.core.heights import Profile, row_offsets, row_profile
 from puzzlesplit.core.path import build_paths
 from puzzlesplit.core.validate import fit_in_rectangle
 from puzzlesplit.core.params import SplitParams
@@ -19,16 +20,16 @@ def seg(x0, y0, x1, y1):
 
 
 class TestIntervals(unittest.TestCase):
-    def test_merge_subtract_intersect(self):
+    def test_fr24_intervals_merge_subtract_intersect(self):
         self.assertEqual(iv.merge([(3, 4), (0, 1), (0.5, 2)]), [(0, 2), (3, 4)])
         self.assertEqual(iv.subtract([(0, 10)], [(2, 3), (5, 12)]), [(0, 2), (3, 5)])
         self.assertEqual(iv.intersect([(0, 4), (6, 9)], [(3, 7)]), [(3, 4), (6, 7)])
 
-    def test_wrap_for_closed_seams(self):
+    def test_fr03_intervals_wrap_around_closed_seams(self):
         self.assertEqual(iv.wrap([(-1, 2), (9, 11)], 10), [(0, 2), (9, 10)])
         self.assertEqual(iv.wrap([(-5, 20)], 10), [(0, 10)])
 
-    def test_locate_in_concatenated_intervals(self):
+    def test_fr22_even_locates_in_concatenated_intervals(self):
         self.assertEqual(iv.locate([(0, 2), (5, 10)], 3), 6)
 
 
@@ -51,7 +52,7 @@ class TestPaths(unittest.TestCase):
         paths = build_paths([seg(0, 0, 10, 0), seg(0, 5, 10, 5)])
         self.assertEqual(len(paths), 2)
 
-    def test_closed_seam_is_counter_clockwise(self):
+    def test_adr0016_closed_seam_is_counter_clockwise(self):
         square_cw = [seg(0, 0, 0, 10), seg(0, 10, 10, 10), seg(10, 10, 10, 0), seg(10, 0, 0, 0)]
         p = build_paths(square_cw)[0]
         self.assertTrue(p.closed)
@@ -61,7 +62,7 @@ class TestPaths(unittest.TestCase):
         inside = p.point(u) + p.normal(u)
         self.assertTrue(0 < inside.x < 10 and 0 < inside.y < 10)
 
-    def test_arc_length_parameter_on_arc(self):
+    def test_fr04_arc_length_parameter_on_arc(self):
         arc = Part.Arc(V(10, 0, 0), V(0, 10, 0), V(-10, 0, 0)).toShape()
         p = build_paths([arc])[0]
         self.assertAlmostEqual(p.length, math.pi * 10, places=9)
@@ -72,7 +73,7 @@ class TestPaths(unittest.TestCase):
         n = p.normal(p.length / 2)        # walking from +x to -x over the top: left = down
         self.assertAlmostEqual(n.y, -1, places=9)
 
-    def test_edges_between_trims_exactly(self):
+    def test_fr20_edges_between_trims_exactly(self):
         p = build_paths([seg(0, 0, 10, 0), seg(10, 0, 10, 10)])[0]
         edges = p.edges_between(5, 15)
         self.assertAlmostEqual(sum(e.Length for e in edges), 10, places=9)
@@ -86,7 +87,7 @@ class TestRows(unittest.TestCase):
         steps = [b - a for a, b in zip(vs, vs[1:])]
         self.assertLessEqual(max(steps), 1.0 + 1e-9)
 
-    def test_profile_min_over(self):
+    def test_adr0014_profile_min_over(self):
         prof = Profile([(0, 10, 2.0), (10, 12, 0.0), (12, 30, 3.5)], 30, False)
         self.assertEqual(prof.min_over(1, 9), 2.0)
         self.assertEqual(prof.min_over(9, 13), 0.0)
@@ -95,6 +96,25 @@ class TestRows(unittest.TestCase):
         closed = Profile([(0, 30, 2.0)], 30, True)
         self.assertEqual(closed.min_over(-3, 3), 2.0)
 
+
+    def test_adr0014_row_heights_along_a_polyline(self):
+        """The whole row is cut in one boolean; every section face must still be credited to
+        the right segment. Zig-zag across the 8 mm rib (x = 146..154, 3.5 mm) of a 1 mm plate."""
+        part = fixtures.plate_with_rib()
+        path = build_paths([seg(100, 50, 200, 60), seg(200, 60, 100, 70), seg(100, 70, 200, 80)])[0]
+        bb = part.BoundBox
+        prof = row_profile(part, path, 0.0, bb.ZMin, bb.ZMax)
+        self.assertEqual(len(path.segs), 3)
+        for k, s in enumerate(path.segs):
+            scale = s.length / 100.0                       # u per mm of x
+            rib = 46 * scale                               # 46 mm of x before the rib
+            with self.subTest(segment=k):
+                self.assertAlmostEqual(prof.min_over(s.u0 + 1, s.u0 + rib - 1), 1.0, places=6)
+                self.assertAlmostEqual(prof.min_over(s.u0 + rib + 0.1, s.u0 + rib + 7.9 * scale),
+                                       3.5, places=6)
+                self.assertAlmostEqual(prof.min_over(s.u0 + rib + 8 * scale + 1, s.u0 + s.length - 1),
+                                       1.0, places=6)
+        self.assertEqual(prof.material(), [(0.0, path.length)])
 
 class TestFit(unittest.TestCase):
     def rect(self, w, h):

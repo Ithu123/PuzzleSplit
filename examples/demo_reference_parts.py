@@ -21,14 +21,13 @@ from FreeCAD import Vector as V  # noqa: E402
 
 import fixtures  # noqa: E402
 from puzzlesplit.core import SplitParams, split_shape  # noqa: E402
-from test_reference_parts import cd_seams, sign_seam  # noqa: E402
 
 OUT = os.path.join(ROOT, "build", "demo_reference_parts.FCStd")
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 
 CASES = [
-    ("cd_page", fixtures.cd_page_a4plus(), cd_seams()),
-    ("sign", fixtures.sign(), [sign_seam()]),
+    ("cd_page", fixtures.cd_page_a4plus(), fixtures.cd_seams()),
+    ("sign", fixtures.sign(), [fixtures.sign_seam()]),
     ("island", fixtures.plain_plate(), [Part.Circle(V(150, 115, 0), V(0, 0, 1), 60).toShape()]),
 ]
 

@@ -6,7 +6,9 @@ from dataclasses import dataclass, field
 
 @dataclass
 class SplitWarning:
-    """A problem the user should look at (FR-40..43). ``code`` is stable, ``message`` is for humans."""
+    """A problem the user should look at (FR-40..43). ``code`` is stable and listed in SPEC §5.4
+    (keep that table in sync, ``tests/test_warning_codes.py`` checks it); ``message`` is for
+    humans."""
 
     code: str
     message: str

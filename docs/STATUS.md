@@ -4,7 +4,7 @@
 > it describes the present, not history. History is in git and the session log below.
 
 **Current milestone:** M3 — Parametric feature (not started). M2 is done.
-**Last updated:** 2026-11-15
+**Last updated:** 2026-11-16
 
 ## Blockers
 
@@ -66,6 +66,22 @@ to push while any unchecked `BLOCKER(push)` line exists. Tick the box (`[x]`) to
   `butt-section`; *Even* places 6 joints, each flagged `joint-thin-material` (1.0 mm). For
   joints the rib must be ≈ 18.4 mm wide (2 × (JointDepth + MinWall), ADR-0007).
 
+## M2 review follow-up (2026-11-16)
+
+- Fixed: a seam ending exactly on the outline (snapped in the Sketcher) was rejected as
+  "inside the part". Ends are now judged by the continuation's section (ADR-0015).
+- Rows: one boolean per row for the whole seam, not per segment (as ADR-0014 says). 50-segment
+  polyline on the plate 6.3 → 3.5 s. A tighter crop band instead of the bounding box was
+  measured and dropped (no gain, see `heights.corridor`).
+- SPEC §5.4 warning-code table, checked against the code by `tests/test_warning_codes.py`.
+- SPEC clarifications confirmed by the owner (2026-11-16): glossary *Even*, FR-03 (end on
+  the outline counts as outside), FR-25 (gaps inside a seam are not seam ends), §5.4 table.
+- New tests: seam ends on the outline, `seam-no-material`, `joint-dropped-no-material`,
+  NFR-05 polyline, row heights on a polyline, FR-11 gap sampled along the whole seam
+  (straight and arc). All test names carry a requirement/ADR ID. 112 tests green.
+- `cd_seams()`/`sign_seam()` moved to `tests/fixtures.py`; the demo no longer imports a test
+  module.
+
 ## Next steps
 
 1. Optional for the owner: run `examples/demo_reference_parts.py`, open
@@ -86,6 +102,10 @@ to push while any unchecked `BLOCKER(push)` line exists. Tick the box (`[x]`) to
 - Seam numbers follow the drawing order; redrawing a line can renumber seams and move
   per-seam settings to another seam (ADR-0016). M3 must handle this.
 - Free-form (B-spline) seams cost ~2 s because their rows are polylines (ADR-0014).
+- Row booleans cost grows with the number of faces a row crosses. On the CD page (fixture build
+  excluded): diagonal seam ≈ 4 s, 50-segment polyline ≈ 5 s. NFR-05 holds for its reference
+  cases, but detailed parts with long seams may exceed 5 s. Next levers if needed: fewer rows
+  (sample the footprint borders first), or one boolean with all rows of a seam.
 - 1 mm plates: joints only work in ribs/frames. The design guidance must be clear (ADR-0007).
 
 ## Session log
@@ -98,3 +118,4 @@ to push while any unchecked `BLOCKER(push)` line exists. Tick the box (`[x]`) to
 | 2026-11-14 | Claude Opus 5.5 | M1: core split for straight seams, jigsaw/dovetail, Even placement, validation basics; 38 tests green; ADR-0005 accepted (0.2–0.3 s per split, gap exact); demo script. |
 | 2026-11-15 | Claude Opus 5.5 | M2: curved/poly seams, junctions, closed seams, Auto/Manual placement, FR-41/42 warnings, CD page and sign fixtures; 103 tests green; ADR-0014..0016 proposed (Q1, Q3). Glossary extended (placement modes, seam direction, knob/socket, …), ADR-0014..0016 reworded for clarity. |
 | 2026-11-15 | Claude Opus 5.5 | Owner accepted ADR-0014..0016; Q1/Q3 resolved; M2 closed and committed. |
+| 2026-11-16 | Claude Opus 5.5 | M2 review fixes: seam ends on the outline accepted, one boolean per row (polyline 6.3 → 3.5 s), SPEC warning-code table + sync test, glossary/FR-03/FR-25 clarified, FR-11 gap sampled along the seam, test names with IDs, demo decoupled from tests; 112 tests green. Owner confirmed the SPEC clarifications. |

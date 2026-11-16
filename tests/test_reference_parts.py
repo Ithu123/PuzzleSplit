@@ -5,26 +5,10 @@ plus the NFR-05 timings."""
 import time
 import unittest
 
-import Part
-from FreeCAD import Vector as V
-
 import fixtures
 from m2_helpers import PieceAsserts, codes, line, split
 
 BED = "250x210"
-
-
-def cd_seams():
-    w, h, x = fixtures.CD_W, fixtures.CD_H, fixtures.CD_RIB_X
-    return [line(-10, 0, w + 10, 0), line(x, -h / 2 - 10, x, h / 2 + 10)]
-
-
-def sign_seam():
-    """S-shaped seam between the letters, crossing the frame at top and bottom."""
-    bs = Part.BSplineCurve()
-    bs.interpolate([V(160, -15, 0), V(160, 0, 0), V(160, 20, 0), V(150, 60, 0), V(170, 100, 0),
-                    V(160, 140, 0), V(160, 160, 0), V(160, 175, 0)])
-    return bs.toShape()
 
 
 def timed(fn):
@@ -40,7 +24,7 @@ class TestReferenceParts(PieceAsserts, unittest.TestCase):
         cls.sign = fixtures.sign()
 
     def test_dod_cd_page_a4plus(self):
-        r, dt = timed(lambda: split(self.cd, cd_seams(), max_part_size=BED))
+        r, dt = timed(lambda: split(self.cd, fixtures.cd_seams(), max_part_size=BED))
         print(f"\n    CD page A4+: {len(r.pieces)} pieces, {len(r.joints)} joints, {dt:.2f} s",
               end="")
         self.assertValidPieces(r, 4)
@@ -54,7 +38,7 @@ class TestReferenceParts(PieceAsserts, unittest.TestCase):
                                self.cd.Volume)
 
     def test_dod_sign(self):
-        r, dt = timed(lambda: split(self.sign, [sign_seam()], max_part_size=BED))
+        r, dt = timed(lambda: split(self.sign, [fixtures.sign_seam()], max_part_size=BED))
         print(f"\n    sign: {len(r.pieces)} pieces, {len(r.joints)} joints, {dt:.2f} s", end="")
         self.assertValidPieces(r, 2)
         self.assertGap(*r.pieces, 0.15)

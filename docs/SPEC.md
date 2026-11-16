@@ -1,6 +1,6 @@
 # PuzzleSplit — Specification
 
-Status: **Draft v0.2** · Last updated: 2026-11-15 · Owner: Paul Baier
+Status: **Draft v0.2** · Last updated: 2026-11-16 · Owner: Paul Baier
 
 This document defines **what** PuzzleSplit does. **Why** a decision was made lives in
 [`adr/`](adr/README.md). **Where we are** lives in [`STATUS.md`](STATUS.md). **What comes next**
@@ -84,7 +84,7 @@ seams the user draws. Each piece prints on its own and the pieces fit back toget
 | **Joint side** (`FlipSide`) | Where the knob points, seen when walking along the seam direction and looking at the sketch from the front: *left*, *right*, or *alternate* (left, right, left, …). |
 | **Placement mode** | How joints are spread along a seam (FR-22): *Auto*, *Even* or *Manual*. |
 | **Auto** (placement) | The program measures the material height along the seam and places joints only where the whole footprint has at least `MinJointHeight` (e.g. in a rib or frame), about one per `JointPitch`. Elsewhere the seam stays a butt section. Default. |
-| **Even** (placement) | `JointCount` joints, or one per `JointPitch`, spread evenly over the seam, regardless of the material. Joints in thin material are kept and reported. |
+| **Even** (placement) | `JointCount` joints, or one per `JointPitch`, spread evenly over the seam, regardless of the material height. Joints in thin material are kept and reported (FR-41). Only a joint whose width would hang over a hole or gap in the seam (no material on the seam line somewhere within `JointWidth`) is left out and reported (`joint-dropped-no-material`). |
 | **Manual** (placement) | The user gives the joint positions (mm along the seam, or points). They are used exactly as given and only checked. |
 | **Junction** | A point where seams meet: *X* (two seams cross) or *T* (a seam ends on another seam). |
 | **Corner** | A point where a seam changes direction abruptly (by more than 20°), e.g. a polyline vertex. |
@@ -102,7 +102,8 @@ seams the user draws. Each piece prints on its own and the pieces fit back toget
   within tolerance; otherwise reject with a message.
 - **FR-03 MUST** Treat each connected wire in a seam sketch as one seam. Open seams must cross the
   outline of the base solid's projection or end on another seam (T-junction). Closed seams cut out
-  islands. Construction geometry is ignored. Free ends are continued straight along their end
+  islands. Construction geometry is ignored. An end exactly on the outline (e.g. snapped to
+  external geometry) counts as outside. Free ends are continued straight along their end
   tangent; that continuation must not cut the part again
   ([ADR-0015](adr/0015-seam-topology-and-open-ends.md)).
 - **FR-04 MUST** Support straight lines, polylines, arcs and B-splines in seams.
@@ -139,7 +140,12 @@ seams the user draws. Each piece prints on its own and the pieces fit back toget
   between junctions that gets no joint at all
   ([ADR-0014](adr/0014-material-height-by-row-sections.md)).
 - **FR-25 MUST** Keep joints a minimum distance away from seam ends, junctions and other joints
-  (`JointMargin`).
+  (`JointMargin`). The ends of an open seam are where its material begins and ends. A gap
+  inside a seam (a hole the seam crosses, or where a closed seam runs outside the part) is not
+  a seam end, and `JointMargin` does not apply there: *Auto* keeps the joint footprint clear of
+  it (`JointWidth/2 + MinWall`, [ADR-0014](adr/0014-material-height-by-row-sections.md)),
+  *Even* leaves out a joint that would hang over it, and FR-41 reports *Manual* joints that
+  reach into it.
 - **FR-26 SHOULD** Add an optional glue groove along butt sections.
 - **FR-27 COULD** Add further joint types: butterfly key (separate key pieces), lap/step joint,
   dowel holes.
@@ -154,9 +160,33 @@ seams the user draws. Each piece prints on its own and the pieces fit back toget
 - **FR-42 MUST** If `MaxPartSize` (X × Y, optional, empty = off) is set, warn about every piece
   whose smallest-area bounding rectangle in the plate plane does not fit, in any rotation.
 - **FR-43 MUST** Expose warnings both as data (a property readable from scripts) and in the GUI
-  (task panel list, pieces coloured in the 3D view).
+  (task panel list, pieces coloured in the 3D view). Every warning has a code from the table
+  below, a message for humans, and the index of the seam or piece it is about.
 - **FR-44 MUST NOT** Move seams or joints automatically to avoid features
   ([ADR-0008](adr/0008-validate-and-warn-no-auto-avoidance.md)). Warnings may suggest a shift.
+
+**Warning codes.** Codes are stable: a code is never renamed or given another meaning; new
+codes may be added. Warnings never stop the split. Input that cannot be split at all (FR-01,
+FR-02, FR-03, overlapping seams, invalid *Manual* positions) raises an error instead. Each
+joint gets at most one joint warning: the first that applies, in the order of the table.
+`tests/test_warning_codes.py` checks that this table and the code agree.
+
+| Code | About | Raised when | Req. |
+|---|---|---|---|
+| `plane-not-parallel` | — | The part's largest flat face is not parallel to the seam sketch, or the part has no flat face. | FR-07 |
+| `seam-no-material` | seam | The seam does not cut the part anywhere. | FR-03 |
+| `butt-section` | seam | *Auto*: a stretch of seam between junctions has material but got no joint, because nowhere is the whole footprint at least `MinJointHeight` high. | FR-24 |
+| `joints-reduced` | seam | *Even*: fewer joints fit than requested, or none (the seam stays a butt seam). | FR-22, FR-25 |
+| `joint-dropped-no-material` | seam | *Even*: a joint would hang over a hole or gap in the seam and is left out. | FR-22 |
+| `manual-no-positions` | seam | *Manual* placement without positions; the seam stays a butt seam. | FR-22 |
+| `joint-margin` | seam | *Manual*: a joint is closer than `JointMargin` to another joint, or inside the exclusion zone of a junction, a corner or a seam end. The joint is kept. | FR-25 |
+| `joint-hits-feature` | seam | The knob area has no material somewhere (hole, edge, cavity). | FR-41 |
+| `joint-thin-material` | seam | The knob area is lower than `MinJointHeight` somewhere. | FR-41 |
+| `joint-thin-wall` | seam | The `MinWall` band around the knob is missing or lower than `MinJointHeight` somewhere. | FR-41 |
+| `piece-invalid` | piece | The piece's geometry is invalid. | FR-40 |
+| `piece-multiple-solids` | piece | The piece consists of several separate solids. | FR-40 |
+| `piece-sliver` | piece | The piece's volume is below `MinPieceVolume`. | FR-40 |
+| `piece-too-large` | piece | The piece does not fit `MaxPartSize` in any rotation. | FR-42 |
 
 ### 5.5 Parametric object and output
 - **FR-50 MUST** Implement the split as a parametric document object (`PuzzleSplit::Split`,

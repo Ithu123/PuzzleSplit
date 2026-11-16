@@ -112,3 +112,20 @@ def sign():
         for y in (10.0, SIGN_H - 10.0):
             shape = shape.cut(Part.makeCylinder(2.5, SIGN_T, V(x, y, 0)))
     return shape.removeSplitter()
+
+
+# Seams for the reference fixtures, shared by the tests and examples/demo_reference_parts.py.
+
+def cd_seams():
+    """CD page A4+: one seam along each 20 mm rib, crossing in the middle (X junction)."""
+    w, h, x = CD_W, CD_H, CD_RIB_X
+    return [Part.LineSegment(V(-10, 0, 0), V(w + 10, 0, 0)).toShape(),
+            Part.LineSegment(V(x, -h / 2 - 10, 0), V(x, h / 2 + 10, 0)).toShape()]
+
+
+def sign_seam():
+    """Sign: S-shaped seam between the letters, crossing the frame at top and bottom."""
+    bs = Part.BSplineCurve()
+    bs.interpolate([V(160, -15, 0), V(160, 0, 0), V(160, 20, 0), V(150, 60, 0), V(170, 100, 0),
+                    V(160, 140, 0), V(160, 160, 0), V(160, 175, 0)])
+    return bs.toShape()

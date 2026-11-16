@@ -3,8 +3,9 @@
 
 For a set of *rows*, curves parallel to the seam at a signed offset ``v`` (left > 0), the
 material height ``h(u)`` is the total length of material on the vertical line through the
-row point at seam parameter ``u``. Each row costs one boolean: a vertical curtain along the
-row is intersected with the part, and the section faces are evaluated in Python.
+row point at seam parameter ``u``. Each row costs one boolean: the vertical curtains along
+all segments of the row are intersected with the part in one go, and the section faces are
+evaluated in Python.
 """
 
 import math
@@ -102,9 +103,10 @@ def _segments(face):
     """Boundary of a curtain section face as straight pieces of 3D points."""
     out = []
     for edge in face.Edges:
-        bb = edge.BoundBox
-        straight = bb.ZLength < 1e-9 or (bb.XLength < 1e-9 and bb.YLength < 1e-9) or isinstance(
-            edge.Curve, Part.Line)
+        straight = isinstance(edge.Curve, Part.Line)
+        if not straight:
+            bb = edge.BoundBox
+            straight = bb.ZLength < 1e-9 or (bb.XLength < 1e-9 and bb.YLength < 1e-9)
         pts = [v.Point for v in edge.Vertexes] if straight else edge.discretize(Deflection=0.02)
         if len(pts) == 1:
             continue
@@ -118,21 +120,90 @@ def _chord(segs_uz, u):
     return sum(zs[i + 1] - zs[i] for i in range(0, len(zs) - 1, 2))
 
 
+def _seg_lookup(row_edges, p):
+    """Index of the segment whose row edge the plan point ``p`` lies on.
+
+    ``row_edges``: ``[(edge, (xmin, xmax, ymin, ymax), seg_index), ...]``.
+    """
+    q = Vector(p.x, p.y, 0)
+    near = [(e, k) for e, (x0, x1, y0, y1), k in row_edges
+            if x0 - 1e-6 <= q.x <= x1 + 1e-6 and y0 - 1e-6 <= q.y <= y1 + 1e-6]
+    if len(near) == 1:
+        return near[0][1]
+    best = None
+    for edge, k in near:
+        d = edge.distToShape(Part.Vertex(q))[0]
+        if best is None or d < best[0]:
+            best = (d, k)
+    return None if best is None else best[1]
+
+
+def _probe_point(face):
+    """A point of ``face`` away from its vertical edges, so that it lies on one row edge only."""
+    for edge in face.Edges:
+        bb = edge.BoundBox
+        if bb.XLength + bb.YLength > 1e-6:
+            return edge.valueAt(0.5 * (edge.FirstParameter + edge.LastParameter))
+    return None
+
+
+def _curtain(row, zmin, zmax):
+    row = row.copy()
+    row.translate(Vector(0, 0, zmin - 1))
+    return row.extrude(Vector(0, 0, zmax - zmin + 2))
+
+
+def _sections(local_shape, path, v, zmin, zmax):
+    """Section faces of the row at offset ``v``, grouped by path segment: ``{k: [faces]}``.
+
+    One boolean for the whole row (ADR-0014): the curtains of all segments are cut in one
+    compound, and every section face is mapped back to the segment whose row it lies on.
+    Segments whose row cannot be built are missing from the result (no material).
+    """
+    rows = {}
+    for k, seg in enumerate(path.segs):
+        try:
+            row = _row_shape(seg, v)
+        except Exception:  # degenerate offset (e.g. inside a small arc)
+            row = None
+        if row is not None:
+            rows[k] = row
+    out = {k: [] for k in rows}
+    if not rows:
+        return out
+    try:
+        section = local_shape.common(Part.Compound([_curtain(r, zmin, zmax) for r in rows.values()]))
+    except Exception:  # fall back to one boolean per segment
+        for k, row in rows.items():
+            try:
+                out[k] = local_shape.common(_curtain(row, zmin, zmax)).Faces
+            except Exception:
+                del out[k]
+        return out
+    row_edges = []
+    for k, r in rows.items():
+        for e in r.Edges:
+            bb = e.BoundBox
+            row_edges.append((e, (bb.XMin, bb.XMax, bb.YMin, bb.YMax), k))
+    for face in section.Faces:
+        if face.Area < 1e-9:
+            continue
+        p = _probe_point(face)
+        k = None if p is None else _seg_lookup(row_edges, p)
+        if k is not None:
+            out[k].append(face)
+    return out
+
+
 def row_profile(local_shape, path, v, zmin, zmax):
     """``Profile`` of the row at offset ``v``. Rows that cannot be built count as no material."""
     pieces = []
-    for seg in path.segs:
+    sections = _sections(local_shape, path, v, zmin, zmax)
+    for k, seg in enumerate(path.segs):
         u_lo, u_hi = seg.u0, seg.u0 + seg.length
-        try:
-            row = _row_shape(seg, v)
-            if row is None:
-                raise ValueError("degenerate row")
-            row.translate(Vector(0, 0, zmin - 1))
-            section = local_shape.common(row.extrude(Vector(0, 0, zmax - zmin + 2)))
-        except Exception:  # degenerate offset (e.g. inside a small arc): treat as no material
+        if k not in sections:
             pieces.append((u_lo, u_hi, 0.0))
             continue
-        faces = []
         cache = {}
 
         def u_of(p, seg=seg, cache=cache):
@@ -143,9 +214,7 @@ def row_profile(local_shape, path, v, zmin, zmax):
 
         faces = []   # (u_min, u_max, segments in (u, z))
         cuts = {u_lo, u_hi}
-        for face in section.Faces:
-            if face.Area < 1e-9:
-                continue
+        for face in sections[k]:
             segs_uz = [((u_of(p), p.z), (u_of(q), q.z)) for p, q in _segments(face)]
             us = [u for seg_uz in segs_uz for u, _ in seg_uz]
             cuts.update(us)
@@ -165,7 +234,12 @@ def row_profile(local_shape, path, v, zmin, zmax):
 
 def corridor(local_shape, path, reach, zmin, zmax):
     """The part cropped to the bounding box of the path plus ``reach``: fewer faces make the
-    row booleans several times faster on detailed parts."""
+    row booleans several times faster on detailed parts.
+
+    A tighter band around the path was measured as well (2026-11-16): it is not faster on
+    diagonal seams, because OCC skips faces far from the curtain cheaply anyway, and slower on
+    polylines, because the band adds many faces to the cropped part.
+    """
     bb = path.shape().BoundBox
     box = Part.makeBox(bb.XLength + 2 * reach, bb.YLength + 2 * reach, zmax - zmin + 2,
                        Vector(bb.XMin - reach, bb.YMin - reach, zmin - 1))

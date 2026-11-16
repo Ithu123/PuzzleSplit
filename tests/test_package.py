@@ -57,7 +57,7 @@ class TestPackage(unittest.TestCase):
                             missing.append(os.path.relpath(path, ROOT))
         self.assertEqual(missing, [])
 
-    def test_entry_points_compile(self):
+    def test_nfr09_entry_points_compile(self):
         for name in ("Init.py", "InitGui.py"):
             with self.subTest(name=name):
                 with open(os.path.join(ROOT, name), encoding="utf-8") as fh:

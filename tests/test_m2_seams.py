@@ -9,7 +9,8 @@ import Part
 from FreeCAD import Vector as V
 
 import fixtures
-from m2_helpers import PieceAsserts, codes, line, mid_z, owner, polyline, split
+from m2_helpers import GapAsserts, PieceAsserts, codes, line, mid_z, owner, polyline, split
+from puzzlesplit.core import SplitParams
 
 R_JUNCTION = 8 / 2 + 8 + 5  # joint_width / 2 + joint_depth + joint_margin (defaults)
 
@@ -26,7 +27,7 @@ def s_curve():
     return bs.toShape()
 
 
-class TestCurvedSeams(PieceAsserts, unittest.TestCase):
+class TestCurvedSeams(GapAsserts, PieceAsserts, unittest.TestCase):
     def check_two(self, seams, **kw):
         base = fixtures.plain_plate()
         r = split(base, seams, **kw)
@@ -36,6 +37,12 @@ class TestCurvedSeams(PieceAsserts, unittest.TestCase):
         self.assertGreater(len(r.joints), 0)
         self.assertEqual(codes(r), [])
         return r
+
+    def test_fr11_gap_is_clearance_everywhere_on_an_arc_seam(self):
+        r = split(fixtures.plain_plate(), [arc_seam()], placement="even", joint_count=4)
+        self.assertEqual(len(r.joints), 4)
+        self.assertGapEverywhere(r, [arc_seam()], SplitParams(), z=1.0,
+                                 inside=lambda p: 0.5 < p.x < 299.5 and 0.5 < p.y < 229.5)
 
     def test_fr04_polyline_seam(self):
         r = self.check_two([polyline((150, -10), (150, 100), (180, 140), (180, 240))])
@@ -194,6 +201,35 @@ class TestSeamInput(unittest.TestCase):
     def test_fr03_open_seam_ending_inside_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "inside the part"):
             split(fixtures.plain_plate(), [polyline((150, -10), (150, 100), (120, 120))])
+
+    def test_fr03_seam_ending_on_the_outline(self):
+        """Ends snapped to the outline (external geometry in the Sketcher) are normal
+        (ADR-0015); so are ends a hair inside it (below NODE_TOL)."""
+        cases = {
+            "both ends on the outline": line(150, 0, 150, 230),
+            "start on the outline": line(150, 0, 150, 240),
+            "end on the outline": line(150, -10, 150, 230),
+            "ends 1e-5 mm inside": line(150, 1e-5, 150, 230 - 1e-5),
+        }
+        for name, seam in cases.items():
+            with self.subTest(name):
+                r = split(fixtures.plain_plate(), [seam])
+                self.assertEqual(len(r.pieces), 2)
+                for p in r.pieces:
+                    self.assertTrue(p.isValid())
+                    self.assertEqual(len(p.Solids), 1)
+                self.assertGreater(len(r.joints), 0)
+                self.assertEqual(codes(r), [])
+
+    def test_fr03_seam_ending_just_inside_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "start lies inside the part"):
+            split(fixtures.plain_plate(), [line(150, 0.01, 150, 240)])
+
+    def test_fr03_seam_not_touching_the_part_warns(self):
+        r = split(fixtures.plain_plate(), [line(150, -10, 150, 240), line(350, -10, 350, 240)])
+        self.assertEqual(len(r.pieces), 2)
+        self.assertEqual(codes(r), ["seam-no-material"])
+        self.assertEqual(r.warnings[0].seam, 1)
 
     def test_fr03_straight_continuation_must_not_cut_the_part(self):
         # ends in the notch of the U; continuing it would cut the right leg

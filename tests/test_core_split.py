@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 """core.split_shape with straight seams (ADR-0005 spike, SPEC FR-01..22, FR-40, NFR-05)."""
 
+import math
 import time
 import unittest
 
@@ -9,6 +10,7 @@ import Part
 from FreeCAD import Vector as V
 
 import fixtures
+from m2_helpers import GapAsserts
 from puzzlesplit.core import SplitParams, split_shape
 
 IDENTITY = App.Placement()
@@ -43,13 +45,13 @@ class TestInput(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "outside the part"):
             split(fixtures.plain_plate(), [vseam(150, y0=50)])
 
-    def test_rejects_invalid_params(self):
+    def test_fr20_rejects_jigsaw_too_shallow_to_lock(self):
         with self.assertRaises(ValueError):
             split(fixtures.plain_plate(), [vseam(150)], joint_type="jigsaw",
                   joint_width=10, joint_depth=4)
 
 
-class TestSplitGeometry(unittest.TestCase):
+class TestSplitGeometry(GapAsserts, unittest.TestCase):
     """Invariants from ADR-0011 for every joint type."""
 
     JOINTS = ("none", "jigsaw", "dovetail")
@@ -69,6 +71,22 @@ class TestSplitGeometry(unittest.TestCase):
         both.add(b.BoundBox)                                                 # FR-13
         for attr in ("XMin", "XMax", "YMin", "YMax"):
             self.assertAlmostEqual(getattr(both, attr), getattr(base.BoundBox, attr), places=6)
+
+    def test_fr11_gap_is_clearance_everywhere_along_the_seam(self):
+        """Not only the smallest distance: sampled every 1 mm along the seam and around
+        every joint, the gap is exactly ``Clearance`` (ADR-0011)."""
+        base = fixtures.plain_plate()
+
+        def inside(p):
+            return 0.5 < p.x < 299.5 and 0.5 < p.y < 229.5
+
+        cases = [(joint, 0.15) for joint in self.JOINTS] + [("jigsaw", 0.3)]
+        for joint, clearance in cases:
+            with self.subTest(joint=joint, clearance=clearance):
+                kw = dict(joint_type=joint, joint_count=4, clearance=clearance)
+                r = split(base, [vseam(150)], **kw)
+                self.assertEqual(len(r.joints), 0 if joint == "none" else 4)
+                self.assertGapEverywhere(r, [vseam(150)], SplitParams(**kw), inside, z=1.0)
 
     def test_fr10_fr11_fr12_fr13_plain_plate(self):
         base = fixtures.plain_plate()
@@ -226,6 +244,17 @@ class TestPerformance(unittest.TestCase):
                     print(f"\n    NFR-05 {name}/{joint}: {dt:.2f} s", end="")
                     self.assertLess(dt, 5.0)
 
+
+    def test_nfr05_polyline_with_50_segments_under_5s(self):
+        """One boolean per row for the whole seam, not per segment (ADR-0014)."""
+        pts = [V(150 + 15 * math.sin(k / 6.0), -10 + k * 5, 0) for k in range(51)]
+        t0 = time.perf_counter()
+        r = split_shape(fixtures.plain_plate(), [Part.makePolygon(pts)], IDENTITY, SplitParams())
+        dt = time.perf_counter() - t0
+        print(f"\n    NFR-05 polyline, 50 segments: {dt:.2f} s", end="")
+        self.assertEqual(len(r.pieces), 2)
+        self.assertGreater(len(r.joints), 0)
+        self.assertLess(dt, 5.0)
 
 if __name__ == "__main__":
     unittest.main()

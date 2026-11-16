@@ -65,7 +65,7 @@ class TestLayering(unittest.TestCase):
                     problems.append(f"{os.path.relpath(path, PACKAGE)}: {', '.join(bad)}")
         self.assertEqual(problems, [], "layering violations (ADR-0006)")
 
-    def test_checker_detects_violations(self):
+    def test_nfr03_checker_detects_violations(self):
         """Guard against a checker that silently passes everything."""
         cases = [
             ("import FreeCADGui", "core", "puzzlesplit.core"),
@@ -79,7 +79,7 @@ class TestLayering(unittest.TestCase):
             with self.subTest(source=source):
                 self.assertTrue(violations(source, layer, pkg))
 
-    def test_checker_allows_downward_imports(self):
+    def test_nfr03_checker_allows_downward_imports(self):
         cases = [
             ("import FreeCAD, Part", "core", "puzzlesplit.core"),
             ("from ..core import partition", "feature", "puzzlesplit.feature"),

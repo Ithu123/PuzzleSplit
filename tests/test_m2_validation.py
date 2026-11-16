@@ -44,6 +44,17 @@ class TestJointWarnings(PieceAsserts, unittest.TestCase):
         r = split(plate_with_hole(161.6, 115, 3.0), [SEAM], seam_options=manual(125.0, flip="left"))
         self.assertEqual(codes(r), [])
 
+    def test_fr22_even_drops_a_joint_over_a_gap_in_the_seam(self):
+        # slot on the seam at y = 100..140 (u = 110..150); Even puts the middle joint at u = 125
+        slotted = fixtures.plain_plate().cut(Part.makeBox(4, 40, 2, V(148, 100, 0)))
+        r = split(slotted, [SEAM], placement="even", joint_count=3)
+        self.assertEqual(codes(r), ["joint-dropped-no-material"])
+        self.assertEqual(r.warnings[0].seam, 0)
+        self.assertEqual(len(r.joints), 2)
+        for j in r.joints:
+            self.assertFalse(100 - 4 < j.center.y < 140 + 4)
+        self.assertValidPieces(r, 2)
+
     def test_fr24_auto_avoids_the_hole_fr44_seam_is_not_moved(self):
         r = split(plate_with_hole(155, 115, 1.5), [SEAM])
         self.assertEqual(codes(r), [])
