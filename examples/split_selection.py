@@ -1,63 +1,43 @@
 # SPDX-License-Identifier: MIT
-"""Interim GUI test (before M3/M4): split the selected solid along the selected seam sketch.
+"""Interim GUI test (until the M4 commands): create a parametric split of the selection.
 
 In FreeCAD:
   1. Draw a sketch with the seam(s): lines, polylines, arcs or B-splines. An open seam runs
      from outside the part, across it, to outside again, or ends on another seam
      (T-junction). Seams may cross. A closed seam (e.g. a circle) cuts out an island.
-  2. Select the solid (e.g. the Body) first, then the sketch (Ctrl+click in the tree).
+  2. Select the solid (e.g. the Body) first, then the sketch(es) (Ctrl+click in the tree).
   3. In the Python console (View > Panels > Python console):
        exec(open("/home/paulbaier/development/PuzzleSplit/examples/split_selection.py").read())
 
-The result is static: plain copies of the pieces in a group "PuzzleSplit_Result". The base
-object is hidden. Change the parameters below and run again (delete the old group first).
-The parametric object follows in M3.
+The result is a parametric object "PuzzleSplit" with one object per piece (PuzzleSplit_01, …).
+Change its properties in the property editor (e.g. Clearance, JointPlacement, SeamOptions) or
+edit the sketch, then recompute. Problems are listed in its Warnings property. Deleting the
+split deletes its pieces and shows the solid and the sketch again.
 """
 
 import FreeCAD as App
-import Part
 
-from puzzlesplit.core import SplitParams, split_shape
+from puzzlesplit import make_split
 
-PARAMS = SplitParams(
+PARAMS = dict(
     clearance=0.15,          # mm gap between mating faces
     joint_type="jigsaw",     # "jigsaw", "dovetail" or "none"
-    joint_width=8.0,
-    joint_depth=8.0,
     placement="auto",        # "auto" (only where material >= min_joint_height), "even", "manual"
-    joint_pitch=40.0,
-    min_joint_height=2.0,
-    max_part_size="250x210",  # warn about pieces that do not fit the bed; None = off
+    max_part_size="250x210",  # warn about pieces that do not fit the bed; "" = off
 )
 
 
-def seam_shapes(sketch):
-    """The sketch's edges in global coordinates (construction geometry is not in Shape)."""
-    shape = sketch.Shape.copy()
-    shape.Placement = sketch.getGlobalPlacement()
-    return list(shape.Edges)
-
-
-def run(base, sketch, params=PARAMS, doc=None):
-    doc = doc or base.Document
-    result = split_shape(Part.getShape(base), seam_shapes(sketch), sketch.getGlobalPlacement(),
-                         params)
-    group = doc.addObject("App::DocumentObjectGroup", "PuzzleSplit_Result")
-    for i, piece in enumerate(result.pieces):
-        obj = doc.addObject("Part::Feature", f"Piece_{i + 1:02d}")
-        obj.Shape = piece
-        group.addObject(obj)
-    base.Visibility = False
-    sketch.Visibility = False
-    doc.recompute()
-    print(f"PuzzleSplit: {len(result.pieces)} pieces, {len(result.joints)} joints")
-    for i, piece in enumerate(result.pieces):
-        bb = piece.BoundBox
-        print(f"  Piece_{i + 1:02d}: {bb.XLength:.1f} x {bb.YLength:.1f} x {bb.ZLength:.2f} mm, "
-              f"{piece.Volume / 1000:.1f} cm³")
-    for w in result.warnings:
+def run(base, sketches, **params):
+    split = make_split(base, sketches, **{**PARAMS, **params})
+    base.Document.recompute()
+    print(f"PuzzleSplit: {len(split.Pieces)} pieces")
+    for piece in split.Pieces:
+        bb = piece.Shape.BoundBox
+        print(f"  {piece.Label}: {bb.XLength:.1f} x {bb.YLength:.1f} x {bb.ZLength:.2f} mm, "
+              f"{piece.Shape.Volume / 1000:.1f} cm³")
+    for w in split.Warnings:
         print("  WARNING", w)
-    return result
+    return split
 
 
 def run_on_selection():
@@ -66,9 +46,9 @@ def run_on_selection():
     sel = [s.Object for s in Gui.Selection.getSelectionEx()]
     sketches = [o for o in sel if o.isDerivedFrom("Sketcher::SketchObject")]
     solids = [o for o in sel if o not in sketches]
-    if len(solids) != 1 or len(sketches) != 1:
-        raise RuntimeError("Select exactly one solid and one seam sketch.")
-    return run(solids[0], sketches[0])
+    if len(solids) != 1 or not sketches:
+        raise RuntimeError("Select exactly one solid and at least one seam sketch.")
+    return run(solids[0], sketches)
 
 
 if App.GuiUp and __name__ == "__main__":

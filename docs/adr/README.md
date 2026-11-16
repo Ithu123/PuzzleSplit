@@ -32,7 +32,7 @@ re-litigating it.
 | [0006](0006-layered-architecture.md) | Layered architecture: core / feature / gui | Accepted |
 | [0007](0007-joint-placement-by-material-height.md) | Joint placement by local material height | Accepted |
 | [0008](0008-validate-and-warn-no-auto-avoidance.md) | Validate and warn, no automatic feature avoidance | Accepted |
-| [0009](0009-output-objects-no-export.md) | Output is document objects; no export | Accepted |
+| [0009](0009-output-objects-no-export.md) | Output is document objects; no export | Accepted (exposure: 0017) |
 | [0010](0010-freecad-version-and-language.md) | FreeCAD ≥ 1.1, English, no third-party deps | Accepted |
 | [0011](0011-testing-strategy.md) | Testing strategy: headless unittest + print protocol | Accepted (CI platform amended by 0013) |
 | [0012](0012-hosting-and-license.md) | Hosting on Codeberg, MIT license | Accepted (license); hosting superseded by 0013 |
@@ -40,6 +40,8 @@ re-litigating it.
 | [0014](0014-material-height-by-row-sections.md) | Material height by vertical sections along parallel rows (Q1) | Accepted |
 | [0015](0015-seam-topology-and-open-ends.md) | Seam topology, open ends and junction margins | Accepted |
 | [0016](0016-joint-sides-at-junctions-and-closed-seams.md) | Joint sides on closed seams and at junctions (Q3) | Accepted |
+| [0017](0017-pieces-as-own-objects-owned-by-the-split.md) | Pieces are own objects, owned and kept in sync by the split (Q2) | Accepted |
+| [0018](0018-per-seam-settings-as-text-with-anchors.md) | Per-seam settings as text lines that follow their seam | Accepted |
 
 ## Template
 

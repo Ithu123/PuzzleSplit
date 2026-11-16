@@ -1,6 +1,6 @@
 # ADR-0009: Output is document objects; no export
 
-- Status: Accepted (exposure mechanism still open: SPEC Q2)
+- Status: Accepted (exposure mechanism decided by ADR-0017)
 - Date: 2026-11-14
 - Deciders: Paul Baier
 - Related: SPEC FR-50..53

@@ -38,6 +38,16 @@ class Seam:
         return self.path.length
 
 
+def local_edges(seam_shapes, to_local):
+    """All edges of ``seam_shapes``, transformed by the matrix ``to_local``."""
+    edges = []
+    for shape in seam_shapes:
+        local = shape.copy()
+        local.transformShape(to_local, True)
+        edges.extend(local.Edges)
+    return edges
+
+
 def make_seams(edges):
     """Build seams from all seam edges (local frame). Raises ValueError on bad input."""
     for e in edges:

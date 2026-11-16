@@ -1,6 +1,6 @@
 # PuzzleSplit — Specification
 
-Status: **Draft v0.2** · Last updated: 2026-11-16 · Owner: Paul Baier
+Status: **Draft v0.3** · Last updated: 2026-11-16 · Owner: Paul Baier
 
 This document defines **what** PuzzleSplit does. **Why** a decision was made lives in
 [`adr/`](adr/README.md). **Where we are** lives in [`STATUS.md`](STATUS.md). **What comes next**
@@ -120,8 +120,11 @@ seams the user draws. Each piece prints on its own and the pieces fit back toget
 - **FR-12 MUST** Cut each piece through the full extent of the base solid along the split
   direction. No partial-depth cuts.
 - **FR-13 MUST** Keep each piece in its assembled position, in the base solid's coordinates.
-- **FR-14 SHOULD** Name pieces predictably and stably (`Piece_01` …), and keep the numbering stable
-  when parameters change but the topology of regions does not.
+- **FR-14 SHOULD** Name pieces predictably and stably (`<split label>_01` …), and keep the
+  numbering stable when parameters change but the topology of regions does not
+  ([ADR-0017](adr/0017-pieces-as-own-objects-owned-by-the-split.md)).
+  Pieces are numbered in reading order of the regions without joints: bottom to top, then
+  left to right, in the sketch plane.
 
 ### 5.3 Joints
 - **FR-20 MUST** Provide the joint types **Jigsaw knob** and **Dovetail**. Both are parameterised
@@ -167,7 +170,8 @@ seams the user draws. Each piece prints on its own and the pieces fit back toget
 
 **Warning codes.** Codes are stable: a code is never renamed or given another meaning; new
 codes may be added. Warnings never stop the split. Input that cannot be split at all (FR-01,
-FR-02, FR-03, overlapping seams, invalid *Manual* positions) raises an error instead. Each
+FR-02, FR-03, overlapping seams, invalid *Manual* positions, unreadable `SeamOptions`) raises an
+error instead. Each
 joint gets at most one joint warning: the first that applies, in the order of the table.
 `tests/test_warning_codes.py` checks that this table and the code agree.
 
@@ -175,6 +179,7 @@ joint gets at most one joint warning: the first that applies, in the order of th
 |---|---|---|---|
 | `plane-not-parallel` | — | The part's largest flat face is not parallel to the seam sketch, or the part has no flat face. | FR-07 |
 | `seam-no-material` | seam | The seam does not cut the part anywhere. | FR-03 |
+| `seam-options-unmatched` | seam | A `SeamOptions` line matches no seam: its seam was deleted or moved by more than 20 mm, or the number does not exist. The line is switched off (commented out). | FR-22, FR-23 |
 | `butt-section` | seam | *Auto*: a stretch of seam between junctions has material but got no joint, because nowhere is the whole footprint at least `MinJointHeight` high. | FR-24 |
 | `joints-reduced` | seam | *Even*: fewer joints fit than requested, or none (the seam stays a butt seam). | FR-22, FR-25 |
 | `joint-dropped-no-material` | seam | *Even*: a joint would hang over a hole or gap in the seam and is left out. | FR-22 |
@@ -191,10 +196,14 @@ joint gets at most one joint warning: the first that applies, in the order of th
 ### 5.5 Parametric object and output
 - **FR-50 MUST** Implement the split as a parametric document object (`PuzzleSplit::Split`,
   FeaturePython). It links the base object and the seam sketches and holds all parameters as
-  properties. It recomputes when an input changes.
+  properties (§7). It recomputes when an input changes. Settings for single seams are lines
+  in `SeamOptions` that follow their seam when seams are renumbered
+  ([ADR-0018](adr/0018-per-seam-settings-as-text-with-anchors.md)).
 - **FR-51 MUST** Make every piece available as its own document object, linked to the split
   object, so that FreeCAD's normal export and selection work on single pieces
-  ([ADR-0009](adr/0009-output-objects-no-export.md)).
+  ([ADR-0009](adr/0009-output-objects-no-export.md),
+  [ADR-0017](adr/0017-pieces-as-own-objects-owned-by-the-split.md)). The split creates and
+  removes piece objects when the number of pieces changes.
 - **FR-52 MUST** Hide the base object and the seam sketches after a split is created; restore
   them when it is deleted.
 - **FR-53 SHOULD** Provide an *exploded view* toggle that spreads the pieces apart for
@@ -213,8 +222,8 @@ joint gets at most one joint warning: the first that applies, in the order of th
   split = puzzlesplit.make_split(base, [seam_sketch], clearance=0.15,
                                  joint="jigsaw", placement="auto")
   doc.recompute()
-  split.Warnings          # list[str]
-  split.Pieces            # list of piece objects
+  split.Warnings          # list[str], "[code] message"
+  split.Pieces            # list of piece objects; piece.Warnings: warnings about that piece
   ```
 - **FR-71 MUST** Provide a pure-geometry function that has no document side effects
   (`puzzlesplit.core.split_shape(shape, seams, params) -> SplitResult`).
@@ -244,22 +253,26 @@ joint gets at most one joint warning: the first that applies, in the order of th
 
 ## 7. Parameters (initial defaults)
 
+Property names as on the split object; the Python API (`SplitParams`, `make_split`) uses the
+snake_case field names in brackets.
+
 | Property | Default | Notes |
 |---|---|---|
-| `Clearance` | 0.15 mm | Gap between mating faces. Calibrate with a coupon. |
-| `JointType` | Jigsaw | Jigsaw / Dovetail |
-| `JointWidth` | 8 mm | Widest extent along the seam (jigsaw: head diameter) |
-| `JointDepth` | 8 mm | Perpendicular to the seam. Jigsaw needs > `JointWidth`/2 to lock. |
-| `JointNeckRatio` / `DovetailAngle` | 0.5 / 15° | Type-specific |
-| `Placement` | Auto | Auto / Even / Manual |
-| `JointCount` / `JointPitch` | — / 40 mm | *Even* mode |
-| `MinJointHeight` | 2.0 mm | *Auto* mode and warnings |
-| `JointMargin` | 5 mm | From seam ends, junctions and other joints |
-| `MinWall` | 1.2 mm | Around sockets |
-| `MinPieceVolume` | 1 mm³ | Sliver detection |
-| `SampleStep` | 1 mm | Max distance between material-height rows across the seam (ADR-0014) |
-| `MaxPartSize` | empty | Optional, e.g. `250x210` |
-| `FlipSide` | Alternate | Per seam |
+| `Clearance` (`clearance`) | 0.15 mm | Gap between mating faces. Calibrate with a coupon. |
+| `JointType` (`joint_type`) | Jigsaw | Jigsaw / Dovetail |
+| `JointWidth` (`joint_width`) | 8 mm | Widest extent along the seam (jigsaw: head diameter) |
+| `JointDepth` (`joint_depth`) | 8 mm | Perpendicular to the seam. Jigsaw needs > `JointWidth`/2 to lock. |
+| `JointNeckRatio` / `DovetailAngle` (`neck_ratio` / `dovetail_angle`) | 0.5 / 15° | Type-specific |
+| `JointPlacement` (`placement`) | Auto | Auto / Even / Manual. Not `Placement`: that name is FreeCAD's object position. |
+| `JointCount` / `JointPitch` (`joint_count` / `joint_pitch`) | 0 / 40 mm | *Even*: count per seam, 0 = by pitch. *Auto*: pitch only. |
+| `MinJointHeight` (`min_joint_height`) | 2.0 mm | *Auto* mode and warnings |
+| `JointMargin` (`joint_margin`) | 5 mm | From seam ends, junctions and other joints |
+| `MinWall` (`min_wall`) | 1.2 mm | Around sockets |
+| `MinPieceVolume` (`min_piece_volume`) | 1 mm³ | Sliver detection |
+| `SampleStep` (`sample_step`) | 1 mm | Max distance between material-height rows across the seam (ADR-0014) |
+| `MaxPartSize` (`max_part_size`) | empty | Optional, e.g. `250x210` |
+| `FlipSide` (`flip`) | Alternate | Alternate / Left / Right |
+| `SeamOptions` (`seam_options`) | empty | Per-seam placement, side and manual positions, e.g. `1: manual right 50 120` ([ADR-0018](adr/0018-per-seam-settings-as-text-with-anchors.md)) |
 
 The defaults are educated guesses. The coupon (FR-60) and the acceptance prints (§8) will
 calibrate them.
@@ -283,7 +296,7 @@ and hold**, and the automated tests pass:
 | # | Question | Blocking |
 |---|---|---|
 | ~~Q1~~ | ~~Material-height sampling: ray casts on a grid in the footprint vs. a common-volume ratio. Accuracy vs. speed?~~ → resolved 2026-11-15: vertical sections along parallel rows ([ADR-0014](adr/0014-material-height-by-row-sections.md)) | — |
-| Q2 | Exposing pieces: `Part::CompoundFilter` children (like *Explode compound*) or custom FeaturePython pieces? | M3 |
+| ~~Q2~~ | ~~Exposing pieces: `Part::CompoundFilter` children (like *Explode compound*) or custom FeaturePython pieces?~~ → resolved 2026-11-16: own `Piece` objects kept in sync by the split ([ADR-0017](adr/0017-pieces-as-own-objects-owned-by-the-split.md)) | — |
 | ~~Q3~~ | ~~Male/female rule at X/T junctions and on closed seams.~~ → resolved 2026-11-15: sides per seam, closed seams counter-clockwise ([ADR-0016](adr/0016-joint-sides-at-junctions-and-closed-seams.md)) | — |
 | ~~Q4~~ | ~~Plate plane when the seam sketch is not parallel to any face~~ → resolved 2026-11-14: warn and compute (FR-07). | — |
 | Q5 | Icons and naming in the UI. | M4 |

@@ -8,15 +8,6 @@ from .result import SplitResult
 _VANISH = 1e-9  # mm³; regions that produce less material are dropped silently (FR-10)
 
 
-def _local_edges(seam_shapes, to_local):
-    edges = []
-    for shape in seam_shapes:
-        local = shape.copy()
-        local.transformShape(to_local, True)
-        edges.extend(local.Edges)
-    return edges
-
-
 def split_shape(shape, seam_shapes, placement, params=None):
     """Split ``shape`` along ``seam_shapes``. No document side effects.
 
@@ -45,8 +36,8 @@ def split_shape(shape, seam_shapes, placement, params=None):
     if params.joint_type != "none":
         offsets = heights.row_offsets(params.joint_depth, params.min_wall, params.sample_step)
 
-    seams = sm.make_seams(_local_edges(seam_shapes, to_local))
-    edges = []
+    seams = sm.make_seams(sm.local_edges(seam_shapes, to_local))
+    edges, plain = [], []
     for seam in seams:
         seam.rows = heights.profiles(local, seam.path, offsets, zmin, zmax)
         seam.material = seam.rows[0.0].material()
@@ -67,10 +58,12 @@ def split_shape(shape, seam_shapes, placement, params=None):
             result.warnings.extend(validate.check_joint(seam, info.u, info.side, params, where))
         result.joints.extend(infos)
         edges.extend(sm.jointed_edges(seam, positions, sides, params, reach))
+        plain.extend(sm.jointed_edges(seam, [], [], params, reach))
 
     outer = partition.outer_face(bb, params.joint_depth + 10.0)
     size = params.part_size()
-    for region in partition.regions(outer, edges):
+    jointed = len(result.joints) > 0
+    for region in partition.regions(outer, edges, plain if jointed else None):
         piece = partition.piece_for_region(local, region, params.clearance, zmin, zmax)
         if piece is None or piece.Volume < _VANISH:
             continue
