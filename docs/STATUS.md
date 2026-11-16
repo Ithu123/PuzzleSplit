@@ -53,6 +53,17 @@ to push while any unchecked `BLOCKER(push)` line exists. Tick the box (`[x]`) to
 - 136 tests green (24 new in `tests/test_m3_feature.py`, incl. the M3 DoD: create → change
   base → recompute → save/load). GUI smoke test now also creates, shrinks and deletes a split
   in the real GUI: OK. `examples/split_selection.py` creates the parametric split.
+- M3 review fixes (2026-11-16, not committed yet):
+  - FR-14 on closed seams: frame and island swapped piece numbers when a joint changed
+    sides, because the frame's centre of mass lies inside the island. `partition._owners`
+    now falls back to the largest overlap when two faces claim the same plain region
+    (the cheap centre test stays the normal path, so there is no extra cost on the
+    reference parts).
+  - Base and seams are both taken in global coordinates (`_global_shape`). Before, a base
+    inside a moved `App::Part`, or a feature inside a moved PartDesign body, was split in
+    its local frame: the seam missed it.
+  - 139 tests green (3 new: closed-seam order, moved `App::Part`, pad in a moved body; all
+    three fail on the old code). GUI smoke OK.
 
 ## Next steps
 
@@ -78,7 +89,9 @@ to push while any unchecked `BLOCKER(push)` line exists. Tick the box (`[x]`) to
 - Pieces are created/removed around FreeCAD's recompute (ADR-0017). This relies on behaviour
   measured in FreeCAD 1.1.4; re-check on new FreeCAD versions (tests + GUI smoke test).
 - Piece geometry is stored twice in the file (compound in the split + each piece).
-- A base object inside a moved `App::Part` container is not placed correctly yet.
+- Recomputing only the split (`split.recompute()`, "Recompute object" in the GUI) leaves
+  surplus pieces in the document until the next document recompute; the document observer
+  only runs on `slotRecomputedDocument`.
 - NFR-05 polyline test (50 segments) runs 4.8–5.0 s on this machine today, also without the
   M3 changes (the M2 review measured 3.5 s). It is close to its 5 s limit and may
   fail on a busy machine. Levers: see the row-boolean risk below.
@@ -102,3 +115,4 @@ to push while any unchecked `BLOCKER(push)` line exists. Tick the box (`[x]`) to
 | 2026-11-16 | Claude Opus 5.5 | M2 review fixes: seam ends on the outline accepted, one boolean per row (polyline 6.3 → 3.5 s), SPEC warning-code table + sync test, glossary/FR-03/FR-25 clarified, FR-11 gap sampled along the seam, test names with IDs, demo decoupled from tests; 112 tests green. Owner confirmed the SPEC clarifications. |
 | 2026-11-16 | Claude Opus 5.5 | M3: parametric `Split` + `Piece` objects, `make_split`, properties for all parameters, `SeamOptions` with anchors, FR-14 order fix in the core, FR-52 hide/restore; ADR-0017/0018 proposed (options chosen by the owner); 136 tests green, GUI smoke OK. |
 | 2026-11-16 | Claude Opus 5.5 | Owner accepted ADR-0017/0018; M3 closed and committed. The owner tests the split in the GUI together with M4. |
+| 2026-11-16 | Claude Opus 5.5 | M3 review: 136 tests green, GUI smoke OK, undo of deleting a split OK. Two bugs reproduced (FR-14 order on closed seams, base in a moved `App::Part` or body) and fixed with tests; 139 tests green, GUI smoke OK. |

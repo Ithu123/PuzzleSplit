@@ -176,6 +176,64 @@ class TestCoreOrder(unittest.TestCase):
                 orders.add(tuple(p.BoundBox.XMin < 100 for p in result.pieces))
         self.assertEqual(orders, {(True, False)})
 
+    def test_fr14_closed_seam_order_does_not_depend_on_joint_side(self):
+        """The frame around a closed seam has its centre inside the island; it must still keep
+        its number when joints change sides (M3 review)."""
+        base = Part.makeBox(W, H, T)
+        circle = Part.Circle(V(150, 115, 0), V(0, 0, 1), 50).toShape()
+        square = Part.makePolygon([V(100, 60, 0), V(200, 60, 0), V(200, 170, 0),
+                                   V(100, 170, 0), V(100, 60, 0)])
+        for name, seam, counts in (("circle", circle, (1,)), ("square", square, (1, 3))):
+            orders = set()
+            for n in counts:
+                for flip in ("left", "right"):
+                    params = SplitParams(placement="even", joint_count=n, flip=flip)
+                    result = split_shape(base, [seam], App.Placement(), params)
+                    self.assertEqual(len(result.pieces), 2)
+                    orders.add(tuple(p.BoundBox.XLength > 250 for p in result.pieces))
+            self.assertEqual(len(orders), 1, f"{name}: {orders}")
+
+
+class TestGlobalFrame(DocCase):
+    """FR-13: base and seams are taken in global coordinates, also inside containers."""
+
+    def assert_two_pieces_at(self, split, box):
+        self.assertEqual(split.Warnings, [])
+        self.assertEqual(len(split.Pieces), 2)
+        bb = split.Shape.BoundBox
+        for got, want in zip((bb.XMin, bb.YMin, bb.ZMin, bb.XMax, bb.YMax, bb.ZMax),
+                             (box.XMin, box.YMin, box.ZMin, box.XMax, box.YMax, box.ZMax)):
+            self.assertAlmostEqual(got, want, delta=0.01)
+
+    def test_fr13_base_and_seams_in_a_moved_app_part(self):
+        part = self.doc.addObject("App::Part", "Part")
+        part.addObject(self.box)
+        part.addObject(self.sketch)
+        part.Placement = App.Placement(V(1000, 0, 0), App.Rotation(V(0, 0, 1), 90))
+        add_lines(self.sketch, 150)
+        split = make_split(self.box, [self.sketch], placement="even")
+        self.recompute()
+        self.assert_two_pieces_at(split, App.BoundBox(1000 - H, 0, 0, 1000, W, T))
+
+    def test_fr13_pad_in_a_moved_body(self):
+        body = self.doc.addObject("PartDesign::Body", "Body")
+        body.Placement = App.Placement(V(0, 500, 0), App.Rotation())
+        profile = body.newObject("Sketcher::SketchObject", "Profile")
+        profile.AttachmentSupport = [(body.Origin.OriginFeatures[3], "")]   # XY plane
+        profile.MapMode = "FlatFace"
+        corners = [V(0, 0, 0), V(W, 0, 0), V(W, H, 0), V(0, H, 0)]
+        for i in range(4):
+            profile.addGeometry(Part.LineSegment(corners[i], corners[(i + 1) % 4]), False)
+        pad = body.newObject("PartDesign::Pad", "Pad")
+        pad.Profile = profile
+        pad.Length = T
+        self.doc.removeObject(self.box.Name)
+        self.sketch.Placement = App.Placement(V(0, 500, 0), App.Rotation())
+        add_lines(self.sketch, 150)
+        split = make_split(pad, [self.sketch], placement="even")
+        self.recompute()
+        self.assert_two_pieces_at(split, App.BoundBox(0, 500, 0, W, 500 + H, T))
+
 
 class TestVisibility(DocCase):
     def test_fr52_hides_inputs_and_split(self):

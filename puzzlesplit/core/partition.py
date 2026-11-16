@@ -18,14 +18,34 @@ def _reading_key(face):
     return (round(c.y, 3), round(c.x, 3))
 
 
-def _owner(face, plain):
-    """Index of the plain region ``face`` belongs to: the one containing its centre, else the
-    one it overlaps most (concave regions can have their centre outside)."""
+def _centre_owner(face, plain):
+    """Index of the plain region containing the centre of mass of ``face``, or None."""
     c = Part.Vertex(face.CenterOfMass)
     inside = [i for i, p in enumerate(plain) if p.distToShape(c)[0] < 1e-6]
-    if len(inside) == 1:
-        return inside[0]
-    return max(range(len(plain)), key=lambda i: face.common(plain[i]).Area)
+    return inside[0] if len(inside) == 1 else None
+
+
+def _overlap_owner(face, plain):
+    """Index of the plain region ``face`` overlaps most."""
+    box = face.BoundBox
+    near = [i for i, p in enumerate(plain) if box.intersect(p.BoundBox)]
+    if len(near) == 1:
+        return near[0]
+    return max(near, key=lambda i: face.common(plain[i]).Area)
+
+
+def _owners(faces, plain):
+    """For every face: the index of the plain region it belongs to.
+
+    Usually each face's centre of mass lies in its own plain region; that test is cheap. It
+    fails for the frame around a closed seam (its centre lies inside the island) and can fail
+    for concave regions. Then two faces claim the same region or a centre lies in none, and
+    the faces are assigned by the largest overlap instead (2D booleans, ~0.1 s per split).
+    """
+    owners = [_centre_owner(f, plain) for f in faces]
+    if None in owners or len(set(owners)) != len(owners):
+        owners = [_overlap_owner(f, plain) for f in faces]
+    return owners
 
 
 def regions(outer, seam_wires, plain_wires=None):
@@ -42,7 +62,9 @@ def regions(outer, seam_wires, plain_wires=None):
     if not plain_wires:
         return sorted(faces, key=_reading_key)
     plain = sorted(outer.generalFuse(plain_wires)[0].Faces, key=_reading_key)
-    return sorted(faces, key=lambda f: (_owner(f, plain), _reading_key(f)))
+    owners = _owners(faces, plain)
+    order = sorted(range(len(faces)), key=lambda i: (owners[i], _reading_key(faces[i])))
+    return [faces[i] for i in order]
 
 
 def shrink(region, d):

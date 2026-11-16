@@ -61,3 +61,7 @@ Measured in FreeCAD 1.1.4 (spike, 2026-11-16):
 - The tree does not nest pieces under the split yet; that needs a view provider (M4).
 - Shapes are taken with `Part.getShape(base)` and the sketches' global placement. A base
   object inside a moved `App::Part` container is not handled specially yet.
+- *Update 2026-11-16 (M3 review, the decision is unchanged):* the base is now taken in global
+  coordinates too, like the sketches, so a base inside a moved `App::Part` or PartDesign body
+  is split correctly. For closed seams, decision 4 assigns a frame to its plain region by
+  overlap, because the frame's centre of mass lies inside the island.

@@ -75,6 +75,22 @@ def _owned(piece):
 
 # --- input ----------------------------------------------------------------------------------
 
+def _global_shape(obj):
+    """The shape of ``obj`` in global coordinates.
+
+    ``Part.getShape`` applies the object's own placement, but not the placement of the
+    containers it sits in (``App::Part``; for a feature inside a PartDesign body also not the
+    body's). The pieces live at the top level of the document, and base and seams must be in
+    the same frame, so both are taken with their global placement (FR-13).
+    """
+    shape = Part.getShape(obj).copy()
+    own = getattr(obj, "Placement", None)
+    if isinstance(own, App.Placement) and hasattr(obj, "getGlobalPlacement"):
+        parents = obj.getGlobalPlacement().multiply(own.inverse())
+        shape.Placement = parents.multiply(shape.Placement)
+    return shape
+
+
 def _seam_shapes(sketches):
     """Edges of all seam sketches in global coordinates (construction geometry is not in Shape)."""
     shapes = []
@@ -83,9 +99,7 @@ def _seam_shapes(sketches):
             raise ValueError(f"{sk.Label} is not a sketch; seams must be drawn in sketches")
         if sk.Shape.isNull():
             continue
-        shape = sk.Shape.copy()
-        shape.Placement = sk.getGlobalPlacement()
-        shapes.append(shape)
+        shapes.append(_global_shape(sk))
     return shapes
 
 
@@ -191,7 +205,7 @@ class Split:
         seam_options, lines, anchors, warnings = _resolve_seam_options(obj, seam_shapes,
                                                                        placement)
         params = replace(props.params_from(obj), seam_options=seam_options)
-        result = split_shape(Part.getShape(obj.Base), seam_shapes, placement, params)
+        result = split_shape(_global_shape(obj.Base), seam_shapes, placement, params)
         warnings.extend(result.warnings)
 
         obj.Shape = Part.makeCompound(result.pieces)
