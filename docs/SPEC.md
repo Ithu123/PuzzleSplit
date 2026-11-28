@@ -1,6 +1,6 @@
 # PuzzleSplit — Specification
 
-Status: **Draft v0.3** · Last updated: 2026-11-16 · Owner: Paul Baier
+Status: **Draft v0.4** · Last updated: 2026-11-20 · Owner: Paul Baier
 
 This document defines **what** PuzzleSplit does. **Why** a decision was made lives in
 [`adr/`](adr/README.md). **Where we are** lives in [`STATUS.md`](STATUS.md). **What comes next**
@@ -91,7 +91,7 @@ seams the user draws. Each piece prints on its own and the pieces fit back toget
 | **Exclusion zone** | A stretch around a junction or corner where no joint is placed (FR-25). |
 | **Continuation** | The straight extension of a free seam end beyond the part, added internally so the seam divides everything ([ADR-0015](adr/0015-seam-topology-and-open-ends.md)). |
 | **Row** | A line parallel to the seam at a fixed distance, along which the material height is measured ([ADR-0014](adr/0014-material-height-by-row-sections.md)). |
-| **Coupon** | A small test print of one joint type at several clearances. |
+| **Coupon** | A small test print to find the clearance that fits a printer: several pairs of small plates, each pair joined by one joint of the chosen type, each pair with another clearance (FR-60, [ADR-0020](adr/0020-coupon-as-parametric-object.md)). The user prints it, tries the pairs and uses the smallest clearance that still assembles. |
 
 ## 5. Functional requirements
 
@@ -213,7 +213,8 @@ joint gets at most one joint warning: the first that applies, in the order of th
 ### 5.6 Test coupon
 - **FR-60 MUST** Provide a command and a script function that create coupon pieces for a chosen
   joint type and parameters at a series of clearances (default 0.05 to 0.30 mm in 0.05 mm steps).
-  Each pair carries its clearance value, engraved.
+  Optionally (on by default), each pair carries its clearance value, engraved on both halves
+  ([ADR-0020](adr/0020-coupon-as-parametric-object.md)).
 
 ### 5.7 Scripting API
 - **FR-70 MUST** Make all functionality reachable from Python without the GUI:
@@ -224,6 +225,7 @@ joint gets at most one joint warning: the first that applies, in the order of th
   doc.recompute()
   split.Warnings          # list[str], "[code] message"
   split.Pieces            # list of piece objects; piece.Warnings: warnings about that piece
+  coupon = puzzlesplit.make_coupon(doc, like=split)   # FR-60
   ```
 - **FR-71 MUST** Provide a pure-geometry function that has no document side effects
   (`puzzlesplit.core.split_shape(shape, seams, params) -> SplitResult`).
@@ -299,4 +301,4 @@ and hold**, and the automated tests pass:
 | ~~Q2~~ | ~~Exposing pieces: `Part::CompoundFilter` children (like *Explode compound*) or custom FeaturePython pieces?~~ → resolved 2026-11-16: own `Piece` objects kept in sync by the split ([ADR-0017](adr/0017-pieces-as-own-objects-owned-by-the-split.md)) | — |
 | ~~Q3~~ | ~~Male/female rule at X/T junctions and on closed seams.~~ → resolved 2026-11-15: sides per seam, closed seams counter-clockwise ([ADR-0016](adr/0016-joint-sides-at-junctions-and-closed-seams.md)) | — |
 | ~~Q4~~ | ~~Plate plane when the seam sketch is not parallel to any face~~ → resolved 2026-11-14: warn and compute (FR-07). | — |
-| Q5 | Icons and naming in the UI. | M4 |
+| ~~Q5~~ | ~~Icons and naming in the UI.~~ → resolved 2026-11-20: commands *Split into puzzle pieces* and *Clearance coupon*, own icons ([ADR-0019](adr/0019-gui-layer-hook-task-panel-transactions.md)) | — |

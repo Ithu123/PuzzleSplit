@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Two plate pieces joined by a jigsaw knob, with a visible seam gap. -->
+  <path d="M6 10 H29 V24 A5 5 0 0 0 29 34 A8 8 0 1 1 29 40 V54 H6 Z"
+        fill="#3d7fc4" stroke="#1f4e7a" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M33 10 H58 V54 H33 V43 A8.5 8.5 0 1 0 33 31 A2 2 0 0 1 33 21 Z"
+        fill="#e8a33d" stroke="#8a5a16" stroke-width="2" stroke-linejoin="round"/>
+</svg>

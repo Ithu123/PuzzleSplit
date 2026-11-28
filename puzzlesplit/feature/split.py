@@ -14,8 +14,10 @@ from dataclasses import replace
 import FreeCAD as App
 import Part
 
-from puzzlesplit.core import SplitParams, SplitWarning, match_anchors, seam_anchors, split_shape
+from puzzlesplit.core import (SplitParams, SplitWarning, match_anchors, seam_anchors,
+                              seam_outlines, split_shape)
 
+from . import hooks
 from . import properties as props
 
 ANCHOR_TOL = 20.0  # mm: how far a seam may move between two recomputes and keep its settings
@@ -157,6 +159,39 @@ def _resolve_seam_options(obj, seam_shapes, placement):
     return options, lines, anchors, warnings
 
 
+def inputs_from_selection(objects):
+    """``(base, sketches)`` from selected objects, for the Split command.
+
+    Sketches (any ``Part::Part2DObject``) are seams; exactly one other object with a shape
+    must remain: the base. Raises ValueError with a message for the user otherwise.
+    """
+    unique = []
+    for o in objects:
+        if not any(_same(o, u) for u in unique):
+            unique.append(o)
+    sketches = [o for o in unique if o.isDerivedFrom("Part::Part2DObject")]
+    others = [o for o in unique if not o.isDerivedFrom("Part::Part2DObject")]
+    if not sketches:
+        raise ValueError("Select the solid to split and at least one sketch with seams.")
+    if len(others) != 1:
+        raise ValueError("Select exactly one solid to split (and the seam sketches); "
+                         f"{len(others)} other objects are selected.")
+    base = others[0]
+    if is_split(base) or is_piece(base):
+        raise ValueError(f"{base.Label} is already a PuzzleSplit result. Select the original "
+                         "solid, or edit the split by double-clicking it.")
+    if not hasattr(base, "Shape") or not base.Shape.Solids:
+        raise ValueError(f"{base.Label} has no solid to split.")
+    return base, sketches
+
+
+def seam_outlines_of(split, step=2.0):
+    """The seams of ``split`` with numbers and directions, to show them (core.seam_outlines)."""
+    if not split.Seams:
+        return []
+    return seam_outlines(_seam_shapes(split.Seams), split.Seams[0].getGlobalPlacement(), step)
+
+
 # --- proxies --------------------------------------------------------------------------------
 
 class Split:
@@ -237,6 +272,7 @@ class Split:
                 p.Index = i
                 p.Label = piece_label(obj, i)
                 p.AutoLabel = p.Label
+                hooks.created(p)
                 created.append(p)
             pieces.append(p)
         obj.Pieces = pieces
@@ -341,6 +377,7 @@ def make_split(base, seams, doc=None, name="PuzzleSplit", **parameters):
     doc = doc or base.Document
     obj = doc.addObject("Part::FeaturePython", name)
     Split(obj)
+    hooks.created(obj)
     obj.Base = base
     obj.Seams = list(seams)
     props.set_params(obj, **values)

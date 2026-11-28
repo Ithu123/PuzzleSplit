@@ -1,5 +1,8 @@
 # SPDX-License-Identifier: MIT
-"""Interim GUI test (until the M4 commands): create a parametric split of the selection.
+"""Create a parametric split of the selection from the Python console.
+
+Since M4 the command *Split into puzzle pieces* does the same with a task panel; this script
+remains for scripting without the panel.
 
 In FreeCAD:
   1. Draw a sketch with the seam(s): lines, polylines, arcs or B-splines. An open seam runs

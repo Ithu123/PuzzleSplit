@@ -35,3 +35,19 @@ class PuzzleSplitWorkbench(Gui.Workbench):
 
 
 Gui.addWorkbench(PuzzleSplitWorkbench())
+
+
+def _install_view_providers():
+    """Give splits, pieces and coupons their view providers even before the workbench is
+    activated (e.g. ``make_split`` typed into the Python console). See ADR-0019."""
+    try:
+        from puzzlesplit.gui import viewproviders
+
+        viewproviders.install()
+    except Exception as exc:   # noqa: BLE001 - never break FreeCAD's startup
+        import FreeCAD
+
+        FreeCAD.Console.PrintWarning(f"PuzzleSplit: view providers not installed: {exc}\n")
+
+
+_install_view_providers()

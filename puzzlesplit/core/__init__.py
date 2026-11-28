@@ -7,9 +7,10 @@ Enforced by tests/test_layering.py.
 """
 
 from .anchors import match_anchors, seam_anchors
+from .overview import SeamOutline, seam_outlines
 from .params import SeamOptions, SplitParams
 from .result import JointInfo, SplitResult, SplitWarning
 from .split import split_shape
 
 __all__ = ["SeamOptions", "SplitParams", "SplitResult", "SplitWarning", "JointInfo", "split_shape",
-           "match_anchors", "seam_anchors"]
+           "match_anchors", "seam_anchors", "SeamOutline", "seam_outlines"]

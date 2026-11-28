@@ -6,6 +6,9 @@ Forbidden: FreeCADGui, PySide*, ``puzzlesplit.gui``.
 Enforced by tests/test_layering.py.
 """
 
-from .split import Piece, Split, is_piece, is_split, make_split
+from .coupon import Coupon, is_coupon, make_coupon
+from .split import (Piece, Split, inputs_from_selection, is_piece, is_split, make_split,
+                    seam_outlines_of)
 
-__all__ = ["Split", "Piece", "make_split", "is_split", "is_piece"]
+__all__ = ["Split", "Piece", "Coupon", "make_split", "make_coupon", "is_split", "is_piece",
+           "is_coupon", "seam_outlines_of", "inputs_from_selection"]

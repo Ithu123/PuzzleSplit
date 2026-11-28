@@ -3,8 +3,8 @@
 > Update this file at the **end of every working session** (see `AGENTS.md`). Keep it short:
 > it describes the present, not history. History is in git and the session log below.
 
-**Current milestone:** M4 — GUI (not started). M3 is done.
-**Last updated:** 2026-11-16
+**Current milestone:** M4 — GUI (code done, waiting for the owner's GUI checklist). M3 is done.
+**Last updated:** 2026-11-20
 
 ## Blockers
 
@@ -18,6 +18,11 @@ to push while any unchecked `BLOCKER(push)` line exists. Tick the box (`[x]`) to
 
 - GitHub owner/organisation for the repository URL (`package.xml` holds the placeholder
   `OWNER`). Needed by M6.
+- ADR-0019 (GUI: view providers through a hook, task panel in one transaction) and ADR-0020
+  (coupon as a parametric object) are *Proposed*. The owner chose the options in them on
+  2026-11-20 (command names, basic panel, parametric coupon, optional engraving with own
+  digits); please accept or correct.
+- Complete [`testing-gui.md`](testing-gui.md) (M4 DoD).
 
 ## Done before M3 (details in git history)
 
@@ -30,50 +35,39 @@ to push while any unchecked `BLOCKER(push)` line exists. Tick the box (`[x]`) to
 - On the owner's real A4 CD page (2 mm rib at y = 0): *Auto* places no joints and warns
   `butt-section`; joints need a rib ≈ 18.4 mm wide (ADR-0007).
 
-## M3 result (done 2026-11-16)
+## Done in M3 (details in git history and ADR-0017/0018)
 
-- ADR-0017 and ADR-0018 Accepted by the owner (2026-11-16); SPEC Q2 resolved.
+- `make_split` creates a parametric `PuzzleSplit` object with one `Piece` object per piece,
+  every SPEC §7 parameter as a property, `SeamOptions` that follow their seams, FR-52
+  hide/restore. Review fixes: FR-14 order on closed seams, base and seams in global
+  coordinates.
 
-- `puzzlesplit.make_split(base, sketches, **params)` creates a `PuzzleSplit` object
-  (`feature/split.py`): links base and sketches, every SPEC §7 parameter is a property
-  (`feature/properties.py`; `Placement` is taken by FreeCAD, so it is `JointPlacement`).
-  `Shape` = compound of all pieces; `Warnings` = `[code] message`.
-- Q2 → ADR-0017: one `Piece` object per piece (`PuzzleSplit_01`, …), created/removed by the
-  split when the piece count changes, renamed with the split, own `Warnings`. Base, sketches
-  and split are hidden; deleting the split deletes the pieces and shows the inputs again.
-- ADR-0018: per-seam settings are lines in `SeamOptions` (`1: manual right 50 120`). Each line
-  remembers two anchor points on its seam and follows it when seams are renumbered or moved
-  (≤ 20 mm per step); otherwise it is commented out with the new warning
-  `seam-options-unmatched`.
-- FR-14 fixed in the core: pieces were sorted by the centres of the jointed regions, so
-  flipping a joint could swap piece numbers. Now ordered by the regions without joints.
-- Spikes (measured in FreeCAD 1.1.4) are in ADR-0017: `PropertyLinkListHidden` avoids the
-  split↔piece cycle; new objects stay touched after recompute unless a document observer
-  clears them; `unsetupObject` runs on delete, also headless.
-- 136 tests green (24 new in `tests/test_m3_feature.py`, incl. the M3 DoD: create → change
-  base → recompute → save/load). GUI smoke test now also creates, shrinks and deletes a split
-  in the real GUI: OK. `examples/split_selection.py` creates the parametric split.
-- M3 review fixes (2026-11-16, not committed yet):
-  - FR-14 on closed seams: frame and island swapped piece numbers when a joint changed
-    sides, because the frame's centre of mass lies inside the island. `partition._owners`
-    now falls back to the largest overlap when two faces claim the same plain region
-    (the cheap centre test stays the normal path, so there is no extra cost on the
-    reference parts).
-  - Base and seams are both taken in global coordinates (`_global_shape`). Before, a base
-    inside a moved `App::Part`, or a feature inside a moved PartDesign body, was split in
-    its local frame: the seam missed it.
-  - 139 tests green (3 new: closed-seam order, moved `App::Part`, pad in a moved body; all
-    three fail on the old code). GUI smoke OK.
+## M4 status (2026-11-20)
+
+- Owner decisions: Q5 → commands *Split into puzzle pieces* and *Clearance coupon*, own icons;
+  task panel "basic" (no picking in 3D yet); coupon as a parametric object; engraving optional
+  (on by default) with own stroke digits. SPEC v0.4: FR-60 wording, Coupon in the glossary, Q5
+  resolved.
+- GUI (`puzzlesplit/gui/`): commands, view providers (pieces nested under the split, warning
+  colour and icon, FR-43), task panel with all parameters, `SeamOptions` table, result and
+  warnings list, seam numbers and arrows in the 3D view (`seam_overlay.py`). Create/edit/cancel
+  run in one transaction (ADR-0019).
+- Feature layer: `hooks.py` (the GUI attaches view providers without being imported,
+  ADR-0006), `coupon.py` (`make_coupon`, `PuzzleSplit::Coupon`), `inputs_from_selection`,
+  `seam_outlines_of`, table helpers in `properties.py`. Core: `coupon.py`, `digits.py` (stroke
+  font), `overview.py` (seam outlines), `SplitWarning.parse`.
+- 163 tests green (24 new in `tests/test_m4_coupon.py`, `tests/test_m4_gui_support.py`).
+  GUI smoke test extended (commands, panel Apply/OK/Cancel, cancel on create, warning colours,
+  reopen, coupon): OK.
+- `examples/gui_test_document.py` builds `build/gui_test_document.FCStd` for the checklist.
 
 ## Next steps
 
-1. M4: commands, task panel (edit `SeamOptions` as a table), view providers (nest pieces
-   under the split, colour pieces with warnings), coupon command (FR-60),
-   `docs/testing-gui.md`. The feature layer must not import the GUI: let `gui` register
-   view providers through a hook when pieces are created.
-2. Put the M3 checks into `docs/testing-gui.md` (the owner tests them with M4): pieces
-   `PuzzleSplit_01…` appear, editing the sketch or a property (`Clearance`, `SeamOptions`)
-   and recomputing updates them, deleting the split brings back the solid and the sketch.
+1. Owner: work through [`testing-gui.md`](testing-gui.md) (M4 DoD), accept or correct
+   ADR-0019/0020. Fix what the checklist finds.
+2. M5: print a coupon, calibrate the defaults (SPEC §7), print the reference projects, log in
+   `docs/prints/`.
+3. Later (not in M4): pick manual joint positions in the 3D view; a task panel for the coupon.
 
 ## Known risks
 
@@ -89,6 +83,12 @@ to push while any unchecked `BLOCKER(push)` line exists. Tick the box (`[x]`) to
 - Pieces are created/removed around FreeCAD's recompute (ADR-0017). This relies on behaviour
   measured in FreeCAD 1.1.4; re-check on new FreeCAD versions (tests + GUI smoke test).
 - Piece geometry is stored twice in the file (compound in the split + each piece).
+- The GUI finds the seam or piece of a warning from the start of its message (ADR-0019). New
+  warnings about a seam or piece must start with `seam N` / `piece N`
+  (`tests/test_m4_gui_support.py` checks the existing ones).
+- The seam overlay, colours and icons are only checked by eye (testing-gui.md); the smoke test
+  only checks the logic.
+- A default coupon recomputes in ≈ 2.6 s (engraving ≈ 0.1 s per half).
 - Recomputing only the split (`split.recompute()`, "Recompute object" in the GUI) leaves
   surplus pieces in the document until the next document recompute; the document observer
   only runs on `slotRecomputedDocument`.
@@ -116,3 +116,4 @@ to push while any unchecked `BLOCKER(push)` line exists. Tick the box (`[x]`) to
 | 2026-11-16 | Claude Opus 5.5 | M3: parametric `Split` + `Piece` objects, `make_split`, properties for all parameters, `SeamOptions` with anchors, FR-14 order fix in the core, FR-52 hide/restore; ADR-0017/0018 proposed (options chosen by the owner); 136 tests green, GUI smoke OK. |
 | 2026-11-16 | Claude Opus 5.5 | Owner accepted ADR-0017/0018; M3 closed and committed. The owner tests the split in the GUI together with M4. |
 | 2026-11-16 | Claude Opus 5.5 | M3 review: 136 tests green, GUI smoke OK, undo of deleting a split OK. Two bugs reproduced (FR-14 order on closed seams, base in a moved `App::Part` or body) and fixed with tests; 139 tests green, GUI smoke OK. |
+| 2026-11-20 | Claude Opus 5.5 | M4: owner chose names/panel/coupon options; commands, view providers via hook, task panel with seam table and overlay, warning colours, parametric coupon with optional stroke-digit engraving; ADR-0019/0020 proposed, SPEC v0.4, testing-gui.md; 163 tests green, GUI smoke OK. |

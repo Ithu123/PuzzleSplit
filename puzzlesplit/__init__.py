@@ -15,3 +15,10 @@ def make_split(base, seams, **kwargs):
     from .feature import make_split as _make_split  # imported lazily: needs FreeCAD
 
     return _make_split(base, seams, **kwargs)
+
+
+def make_coupon(doc=None, **kwargs):
+    """Create a parametric clearance coupon (FR-60). See ``puzzlesplit.feature.coupon``."""
+    from .feature import make_coupon as _make_coupon  # imported lazily: needs FreeCAD
+
+    return _make_coupon(doc, **kwargs)

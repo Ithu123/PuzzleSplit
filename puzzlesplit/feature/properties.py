@@ -181,3 +181,40 @@ def encode_anchors(points):
 
 def decode_anchors(text):
     return tuple(Vector(*(float(v) for v in part.split())) for part in text.split(";"))
+
+
+# --- SeamOptions as a table (task panel, FR-22, FR-23) ------------------------------------
+
+def positions_text(options):
+    """The manual positions of ``options`` as text, e.g. ``50 120 (10, 20, 0)``."""
+    line = format_seam_line(SeamLine(0, SeamOptions(None, None, tuple(options.positions))))
+    return line.partition(":")[2].strip()
+
+
+def seam_line(seam, placement=None, flip=None, positions=""):
+    """One ``SeamOptions`` line from table cells, or ``None`` if every cell is the default.
+
+    ``placement`` / ``flip``: a mode name or ``None`` (= the split's value); ``positions``:
+    text with distances in mm along the seam and points ``(x, y, z)``. Raises ValueError with
+    a clear message on bad positions.
+    """
+    text = positions.strip()
+    if text:
+        parsed = parse_seam_options([f"{seam}: {text}"])[0].options
+        if parsed.placement or parsed.flip:
+            raise ValueError(f"seam {seam}: positions must be numbers or points (x, y, z), "
+                             f"not '{text}'")
+        positions_ = parsed.positions
+    else:
+        positions_ = ()
+    options = SeamOptions(placement or None, flip or None, positions_)
+    if options == SeamOptions():
+        return None
+    return format_seam_line(SeamLine(seam, options))
+
+
+def split_seam_options(lines):
+    """``({seam: SeamOptions}, other lines)``: the active lines by seam, and the comment
+    lines (e.g. switched-off lines) that a table cannot show but must keep."""
+    return ({line.seam: line.options for line in parse_seam_options(lines)},
+            [t for t in lines if t.strip() and t.lstrip().startswith("#")])

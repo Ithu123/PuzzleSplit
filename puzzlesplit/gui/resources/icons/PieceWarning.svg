@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- A puzzle piece with a warning triangle: the piece has warnings (FR-43). -->
+  <path d="M8 12 H40 V25 A5 5 0 0 0 40 34 A8 8 0 1 1 40 40 V52 H8 Z"
+        fill="#e8a33d" stroke="#8a5a16" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M44 34 L62 62 H26 Z" fill="#e0402a" stroke="#7a1a10" stroke-width="2"
+        stroke-linejoin="round"/>
+  <path d="M44 42 V53" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="44" cy="58" r="2.2" fill="#ffffff"/>
+</svg>

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- One puzzle piece: a plate with a jigsaw knob on its right side. -->
+  <path d="M8 12 H40 V25 A5 5 0 0 0 40 34 A8 8 0 1 1 40 40 V52 H8 Z"
+        fill="#e8a33d" stroke="#8a5a16" stroke-width="2.5" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Clearance coupon: two small pairs of plates, pulled apart, with value marks. -->
+  <g stroke-width="2" stroke-linejoin="round">
+    <path d="M4 6 H28 V22 H19 A4 4 0 1 1 13 22 H4 Z" fill="#3d7fc4" stroke="#1f4e7a"/>
+    <path d="M4 30 H13 A4 4 0 1 0 19 30 H28 V40 H4 Z" fill="#e8a33d" stroke="#8a5a16"/>
+    <path d="M36 6 H60 V22 H51 A4 4 0 1 1 45 22 H36 Z" fill="#3d7fc4" stroke="#1f4e7a"/>
+    <path d="M36 30 H45 A4 4 0 1 0 51 30 H60 V40 H36 Z" fill="#e8a33d" stroke="#8a5a16"/>
+  </g>
+  <g stroke="#222222" stroke-width="2.5" stroke-linecap="round">
+    <path d="M10 52 V60 M16 52 V60"/>
+    <path d="M40 52 V60 M46 52 V60 M52 52 V60"/>
+  </g>
+</svg>
