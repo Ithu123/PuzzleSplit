@@ -39,6 +39,29 @@ def jigsaw_opening(width, depth, neck_width):
     return 2.0 * math.sqrt(max(r * r - cy * cy, 0.0))
 
 
+def undercut(params):
+    """How far, per side, the knob still locks in its socket once the clearance is applied
+    (ADR-0023), in mm; ``<= 0``: it cannot lock. ``None`` for butt seams.
+
+    Every piece is shrunk by ``clearance / 2`` (ADR-0005): the knob gets narrower, the socket
+    opening wider. Exact for pulling the knob straight out of its socket.
+    """
+    c = params.clearance
+    if params.joint_type == "jigsaw":
+        width, depth, neck = params.joint_width, params.joint_depth, params.neck_width
+        r = width / 2.0
+        if has_neck(width, depth, neck):
+            return r - neck / 2.0 - c
+        cy = depth - r   # short knob: the socket opening is where the head meets the seam
+        if cy <= c / 2.0:
+            return -c
+        return (r - c / 2.0) - math.sqrt((r + c / 2.0) ** 2 - (cy - c / 2.0) ** 2)
+    if params.joint_type == "dovetail":
+        t = math.radians(params.dovetail_angle)
+        return params.joint_depth * math.tan(t) - c * (math.tan(t) + 1.0 / math.cos(t))
+    return None
+
+
 def jigsaw_profile(width, depth, neck_width):
     """Round knob on a neck (ADR-0022). Returns ``(a, items)``.
 

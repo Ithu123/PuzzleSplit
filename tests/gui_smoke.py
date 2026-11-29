@@ -257,6 +257,13 @@ def test_split_command_and_panel():
     check("joint sketch: a short knob shows its real opening", "no effect" in sk.caption
           and sk.neck_label == "opening 5.3" and sk.paint_error is None,
           sk.caption, sk.neck_label, sk.paint_error)
+    check("joint sketch says how far it locks (ADR-0023)",
+          "Locks by 0.83 mm per side at 0.3 mm clearance" in sk.caption, sk.caption)
+    panel.widgets["JointDepth"].setValue(5.0)
+    sk.grab()
+    check("joint sketch shows a knob that cannot lock", "cannot lock" in sk.message
+          and sk.paint_error is None, sk.message)
+    panel.widgets["JointDepth"].setValue(7.0)
     panel.widgets["JointNeckWidth"].setValue(9.0)
     sk.grab()
     check("joint sketch shows a bad neck", "neck_width" in sk.message and sk.paint_error is None,

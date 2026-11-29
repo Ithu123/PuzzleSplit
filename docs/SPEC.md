@@ -1,6 +1,6 @@
 # PuzzleSplit — Specification
 
-Status: **Draft v0.7** · Last updated: 2026-11-29 · Owner: Paul Baier
+Status: **Draft v0.8** · Last updated: 2026-11-29 · Owner: Paul Baier
 
 This document defines **what** PuzzleSplit does. **Why** a decision was made lives in
 [`adr/`](adr/README.md). **Where we are** lives in [`STATUS.md`](STATUS.md). **What comes next**
@@ -272,8 +272,8 @@ snake_case field names in brackets.
 | `Clearance` (`clearance`) | 0.15 mm | Gap between mating faces. Calibrate with a coupon. |
 | `JointType` (`joint_type`) | Jigsaw | Jigsaw / Dovetail |
 | `JointWidth` (`joint_width`) | 8 mm | Widest extent along the seam (jigsaw: head diameter) |
-| `JointDepth` (`joint_depth`) | 8 mm | Reach across the seam. Jigsaw needs > `JointWidth`/2 to lock. |
-| `JointNeckWidth` / `DovetailAngle` (`neck_width` / `dovetail_angle`) | 4 mm / 15° | Type-specific. Jigsaw: neck width, less than `JointWidth` ([ADR-0022](adr/0022-jigsaw-neck-parameters.md)). |
+| `JointDepth` (`joint_depth`) | 8 mm | Reach across the seam. Jigsaw needs > `JointWidth`/2 to lock. The joint must still lock after the clearance ([ADR-0023](adr/0023-joint-must-lock-after-clearance.md)). |
+| `JointNeckWidth` / `DovetailAngle` (`neck_width` / `dovetail_angle`) | 4 mm / 15° | Type-specific. Jigsaw: neck width, less than `JointWidth` ([ADR-0022](adr/0022-jigsaw-neck-parameters.md)); the joint must still lock after the clearance ([ADR-0023](adr/0023-joint-must-lock-after-clearance.md)). |
 | `JointPlacement` (`placement`) | Auto | Auto / Even / Manual. Not `Placement`: that name is FreeCAD's object position. |
 | `JointCount` / `JointPitch` (`joint_count` / `joint_pitch`) | 0 / 40 mm | *Even*: count per seam, 0 = by pitch. *Auto*: pitch only. |
 | `MinJointHeight` (`min_joint_height`) | 2.0 mm | *Auto* mode and warnings |

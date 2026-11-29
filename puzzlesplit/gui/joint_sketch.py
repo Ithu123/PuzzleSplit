@@ -36,7 +36,16 @@ def profile_points(params):
 
 
 def caption(params):
-    """One line under the drawing that says what the numbers make."""
+    """The text under the drawing: what the numbers make, and how far it locks."""
+    text = _shape_caption(params)
+    u = joints.undercut(params)
+    if u is not None:
+        text += " " + _tr("Locks by {:.2f} mm per side at {:g} mm clearance.").format(
+            u, params.clearance)
+    return text
+
+
+def _shape_caption(params):
     if params.joint_type == "jigsaw":
         p = (params.joint_width, params.joint_depth, params.neck_width)
         if joints.has_neck(*p):
@@ -58,7 +67,7 @@ class JointSketch(QtWidgets.QWidget):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setMinimumHeight(180)
+        self.setMinimumHeight(200)
         self.setSizePolicy(QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Fixed)
         self.params = None
         self.points = None
@@ -105,7 +114,7 @@ class JointSketch(QtWidgets.QWidget):
                              self.message or self.caption)
             return
         p = self.params
-        cap_h = 2 * text_h + 2          # the caption may wrap to two lines
+        cap_h = 3 * text_h + 2          # the caption may wrap to three lines
         area = rect.adjusted(0, text_h, 0, -cap_h - 4)
         half = max(max(abs(u) for u, _v in self.points), p.joint_width / 2) + 4.0
         depth = max(v for _u, v in self.points)

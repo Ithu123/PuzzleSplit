@@ -24,10 +24,6 @@ No ADR is *Proposed*; 0001–0023 are all decided.
 
 ## Decided, not implemented yet
 
-- ADR-0023: refuse joints that cannot lock once the clearance is applied (undercut ≤ 0,
-  `core.joints.undercut`), with the undercut in the panel caption. Today a jigsaw with 8 mm
-  head and 5 mm reach is accepted at the default clearance, although it falls apart. Do it
-  before the first M5 coupon print.
 - ADR-0021: seam grid as an editable sketch (FR-08, SHOULD, after M5). Only the bed size as
   input, axis-parallel lines with distance constraints, own command and icon (first in the
   toolbar), sketch on the plane of the largest planar face, solid transparent while editing.
@@ -56,7 +52,12 @@ No ADR is *Proposed*; 0001–0023 are all decided.
   offscreen).
 - Review of M4/M4.5 (2026-11-29): the short-knob drawing shows the real opening; double-click
   and seam overlay use the split's own document; small clean-ups.
-- 177 tests green, GUI smoke test OK (41 checks).
+- ADR-0023 (SPEC v0.8): a joint must still lock after the clearance. `core.joints.undercut`
+  (exact for the straight pull, jigsaw with/without neck and dovetail); `validated()` refuses
+  undercut ≤ 0 with the field to change; the panel caption says "Locks by … mm per side".
+  The owner's `build/gui_test_document.FCStd` was checked read-only: its one split (dovetail)
+  locks by 4.2 mm, nothing is refused.
+- 182 tests green, GUI smoke test OK (43 checks).
 
 ## Owner's findings worth remembering
 
@@ -70,12 +71,10 @@ No ADR is *Proposed*; 0001–0023 are all decided.
 
 ## Next steps
 
-1. Implement ADR-0023 (`core.joints.undercut`, validation, caption) before the first coupon
-   print.
-2. M5: print a coupon (set `Thickness` to the real joint material height), calibrate the
+1. M5: print a coupon (set `Thickness` to the real joint material height), calibrate the
    defaults (SPEC §7: clearance, joint width, reach, neck width), print the reference
    projects, log in `docs/prints/`. Then the seam grid sketch (ADR-0021).
-3. Later: pick manual joint positions in the 3D view; a task panel for the coupon (owner's
+2. Later: pick manual joint positions in the 3D view; a task panel for the coupon (owner's
    wish: double-click a coupon to edit its joint); live preview in the split panel (today
    the pieces update on *Apply*).
 
@@ -117,8 +116,8 @@ No ADR is *Proposed*; 0001–0023 are all decided.
   radius at the neck (FR-20) and a narrow-neck printability warning: after M5 (ADR-0022).
 - With reach = head diameter (the default jigsaw) the neck is only 0.5 mm long; M5 shows
   whether the default shape needs more reach.
-- Joints that cannot lock after the clearance are accepted until ADR-0023 is implemented (short
-  knob with little reach, wide neck, shallow dovetail).
+- ADR-0023 refuses only an undercut ≤ 0. A small positive undercut (e.g. 0.1 mm) passes but
+  may not hold in print; the warning threshold comes from the M5 coupon prints.
 
 ## Session log
 
@@ -141,3 +140,4 @@ No ADR is *Proposed*; 0001–0023 are all decided.
 | 2026-11-29 | Claude Opus 5.5 | Notification: short popup + full list in the report view. Outside review of ADR-0019/0020/0022; owner chose option 2 for ADR-0022 (reach stays) and accepted all three. M4.5: `JointNeckWidth` replaces `JointNeckRatio` (exact upgrade of old files), panel joint sketch; SPEC v0.7; 176 tests green, GUI smoke OK. |
 | 2026-11-29 | Claude Opus 5.5 | Committed M4 fixes (111738c) and M4.5 (343e2d3). Owner completed checklist §4b and §5: M4 and M4.5 done; next M5. |
 | 2026-11-29 | Claude Opus 5.5 | Review of M4/M4.5: joints that cannot lock after the clearance are accepted (short knob); ADR-0023 proposed and accepted by the owner (option B). Owner checked the two new GUI items. Clean-up: short-knob drawing shows the real opening (`core.joints.jigsaw_opening`), clearer neck message, double-click/overlay in the split's own document, `properties.set_param` public, smoke-test check fixed; 177 tests green, GUI smoke OK. |
+| 2026-11-29 | Claude Opus 5.5 | ADR-0023 implemented: `core.joints.undercut`, validation refuses joints that cannot lock after the clearance (field marked), lock in the panel caption; SPEC v0.8; owner's test document checked read-only (nothing refused); 182 tests green, GUI smoke OK (43 checks); owner checked the two new GUI items. |

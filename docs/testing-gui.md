@@ -108,6 +108,10 @@ Double-click any split. The *Joint* box now has *Reach* (was *Depth*) and *Neck 
 - [x] **(new, review)** Open a second document (*File ▸ New*), then double-click a split of
       the first document in the tree: the panel of that split opens and the seam numbers are
       drawn in its 3D view.
+- [x] **(new, ADR-0023)** The caption ends with "Locks by … mm per side at … mm clearance"
+      (defaults: 1.85 mm at 0.15 mm). Raise *Clearance*: the number gets smaller.
+- [x] **(new, ADR-0023)** Set *Reach* to 5 (head 8, clearance 0.15): the drawing is replaced by
+      "… the knob cannot lock …"; *Apply* refuses it and marks *Reach*.
 - [x] Set *Neck width* to 9 (wider than the head): the drawing is replaced by a message; *Apply*
       refuses it with the red message at the top.
 - [x] *Joint type* = Dovetail: the drawing shows the trapezoid with its width, angle and reach;

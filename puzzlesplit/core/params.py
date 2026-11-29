@@ -5,6 +5,8 @@ import math
 import re
 from dataclasses import dataclass, field
 
+from . import joints
+
 JOINT_TYPES = ("jigsaw", "dovetail", "none")
 PLACEMENTS = ("auto", "even", "manual")
 FLIP_MODES = ("alternate", "left", "right")
@@ -133,4 +135,27 @@ class SplitParams:
             base = self.joint_width / 2 - self.joint_depth * math.tan(math.radians(self.dovetail_angle))
             need(base > 0, "dovetail: too deep for its width and angle (the base would vanish)",
                  "joint_depth")
+        self._check_lock()
         return self
+
+    def _check_lock(self):
+        """ADR-0023: the joint must still lock once the clearance is applied."""
+        u = joints.undercut(self)
+        if u is None or u > 0:
+            return
+        c = self.clearance
+        if self.joint_type == "dovetail":
+            raise ParamError(
+                f"dovetail: with reach {self.joint_depth:g} mm, angle {self.dovetail_angle:g}° "
+                f"and clearance {c:g} mm the tail cannot lock (undercut {u:.2f} mm per side); "
+                "use more reach, a larger angle or less clearance", "joint_depth")
+        if joints.has_neck(self.joint_width, self.joint_depth, self.neck_width):
+            raise ParamError(
+                f"jigsaw: with head Ø {self.joint_width:g} mm, neck {self.neck_width:g} mm and "
+                f"clearance {c:g} mm the knob cannot lock (undercut {u:.2f} mm per side); the "
+                f"neck must be narrower than {self.joint_width - 2 * c:g} mm, or use less "
+                "clearance", "neck_width")
+        raise ParamError(
+            f"jigsaw: with reach {self.joint_depth:g} mm and clearance {c:g} mm the knob "
+            f"cannot lock (undercut {u:.2f} mm per side); the head sits on the seam line, so "
+            "the neck width does not help: use more reach or less clearance", "joint_depth")
