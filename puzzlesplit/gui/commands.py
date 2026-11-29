@@ -63,7 +63,7 @@ class SplitCommand:
         viewproviders.attach(split)
         split.ViewObject.Proxy.creating = visible
         Gui.Selection.clearSelection()
-        Gui.ActiveDocument.setEdit(split.Name, 0)
+        viewproviders.edit(split)
 
 
 class CouponCommand:

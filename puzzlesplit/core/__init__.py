@@ -12,5 +12,6 @@ from .params import ParamError, SeamOptions, SplitParams
 from .result import JointInfo, SplitResult, SplitWarning
 from .split import split_shape
 
-__all__ = ["ParamError", "SeamOptions", "SplitParams", "SplitResult", "SplitWarning", "JointInfo", "split_shape",
-           "match_anchors", "seam_anchors", "SeamOutline", "seam_outlines"]
+__all__ = ["ParamError", "SeamOptions", "SplitParams", "SplitResult", "SplitWarning",
+           "JointInfo", "split_shape", "match_anchors", "seam_anchors", "SeamOutline",
+           "seam_outlines"]

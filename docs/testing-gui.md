@@ -102,6 +102,12 @@ Double-click any split. The *Joint* box now has *Reach* (was *Depth*) and *Neck 
       dimensions; below it a line like "Neck 4.0 mm wide, 0.5 mm long; reach 8 mm."
 - [x] Set *Reach* to 12: the drawing grows a long neck while you type ("… 4.2 mm long"); the
       pieces only change on *Apply*.
+- [x] **(new, review)** Set *Reach* to 7 (neck width 4): the caption says "No neck: … 5.3 mm
+      wide there; the neck width has no effect", and the dimension under the knob reads
+      *opening 5.3* instead of *neck 4*.
+- [x] **(new, review)** Open a second document (*File ▸ New*), then double-click a split of
+      the first document in the tree: the panel of that split opens and the seam numbers are
+      drawn in its 3D view.
 - [x] Set *Neck width* to 9 (wider than the head): the drawing is replaced by a message; *Apply*
       refuses it with the red message at the top.
 - [x] *Joint type* = Dovetail: the drawing shows the trapezoid with its width, angle and reach;

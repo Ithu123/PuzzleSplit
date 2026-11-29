@@ -82,7 +82,7 @@ class ViewProviderSplit(_ViewProvider):
     def doubleClicked(self, vobj):
         if Gui.Control.activeDialog():
             return False
-        Gui.ActiveDocument.setEdit(vobj.Object.Name, 0)
+        edit(vobj.Object)
         return True
 
     def setupContextMenu(self, vobj, menu):
@@ -90,8 +90,14 @@ class ViewProviderSplit(_ViewProvider):
 
         action = QtGui.QAction(QtGui.QIcon(icon_path(self.ICON)),
                                App.Qt.translate("PuzzleSplit", "Edit split"), menu)
-        action.triggered.connect(lambda: Gui.ActiveDocument.setEdit(vobj.Object.Name, 0))
+        action.triggered.connect(lambda: edit(vobj.Object))
         menu.addAction(action)
+
+
+def edit(split):
+    """Open the task panel of ``split``, in the split's own document (the tree shows every
+    open document; the active one may be another)."""
+    Gui.getDocument(split.Document.Name).setEdit(split.Name, 0)
 
 
 class ViewProviderPiece(_ViewProvider):

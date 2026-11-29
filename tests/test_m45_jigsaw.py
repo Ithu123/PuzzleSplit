@@ -62,6 +62,21 @@ class TestJigsawProfile(unittest.TestCase):
         self.assertAlmostEqual(narrow[0], 1.0)
         self.assertGreater(joints.neck_length(8, 11, 4), 2.0)
 
+    def test_fr20_short_knob_opening_is_wider_than_the_neck_width(self):
+        """Review finding: without a neck, the neck width has no effect; the knob leaves the
+        seam line at the chord of its head circle, and the panel must show that width."""
+        self.assertTrue(joints.has_neck(8, 8, 4))
+        self.assertAlmostEqual(joints.jigsaw_opening(8, 8, 4), 4.0)
+        self.assertFalse(joints.has_neck(8, 7, 4))
+        self.assertAlmostEqual(joints.jigsaw_opening(8, 7, 4), 2 * math.sqrt(7), places=9)
+        self.assertAlmostEqual(joints.jigsaw_opening(8, 7, 2), joints.jigsaw_opening(8, 7, 4))
+        for width, depth, neck in ((8, 8, 4), (8, 7, 4), (8, 4.5, 4), (10, 12, 3)):
+            with self.subTest(width=width, depth=depth, neck=neck):
+                a, items = joints.jigsaw_profile(width, depth, neck)
+                self.assertAlmostEqual(2 * a, joints.jigsaw_opening(width, depth, neck))
+                self.assertAlmostEqual(items[0][1][0], -a)    # the profile leaves the seam
+                self.assertAlmostEqual(items[-1][-1][0], a)   # line at the opening
+
     def test_fr20_neck_width_is_validated(self):
         for kw in (dict(neck_width=8.0), dict(neck_width=0.0), dict(neck_width=-1),
                    dict(neck_width=0.3, clearance=0.15)):

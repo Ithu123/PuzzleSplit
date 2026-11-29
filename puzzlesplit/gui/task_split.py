@@ -98,7 +98,7 @@ class SplitTaskPanel:
         self.widgets = {}
         self.extra_lines = []
         self.outlines = []
-        self.overlay = SeamOverlay()
+        self.overlay = SeamOverlay(self.doc)
         boxes = {g: self._box(tr(GROUPS[g])) for g in GROUPS}
         self.error = QtWidgets.QLabel()   # bad input or a failed split: shown at the top
         self.error.setWordWrap(True)
@@ -241,10 +241,9 @@ class SplitTaskPanel:
             item = QtWidgets.QTableWidgetItem(text)
             item.setFlags(item.flags() & ~QtCore.Qt.ItemIsEditable)
             t.setItem(row, 0, item)
-            for col, values, current in ((1, ("Auto", "Even", "Manual"),
+            for col, values, current in ((1, props.ENUMS["placement"],
                                           opt.placement if opt else None),
-                                         (2, ("Alternate", "Left", "Right"),
-                                          opt.flip if opt else None)):
+                                         (2, props.ENUMS["flip"], opt.flip if opt else None)):
                 combo = QtWidgets.QComboBox()
                 combo.addItem("", None)
                 for v in values:

@@ -21,6 +21,24 @@ def neck_length(width, depth, neck_width):
     return depth - r - math.sqrt(max(r * r - n_half * n_half, 0.0))
 
 
+def has_neck(width, depth, neck_width):
+    """True if the knob has a straight neck; False for a short knob, whose head circle meets
+    the seam line itself, so that ``neck_width`` has no effect."""
+    return neck_length(width, depth, neck_width) > 1e-6
+
+
+def jigsaw_opening(width, depth, neck_width):
+    """Width of the knob where it leaves the seam line, as drawn (without clearance).
+
+    ``neck_width`` if the knob has a neck; for a short knob the chord of the head circle on
+    the seam line, which is wider than ``neck_width``.
+    """
+    if has_neck(width, depth, neck_width):
+        return neck_width
+    r, cy = width / 2.0, depth - width / 2.0
+    return 2.0 * math.sqrt(max(r * r - cy * cy, 0.0))
+
+
 def jigsaw_profile(width, depth, neck_width):
     """Round knob on a neck (ADR-0022). Returns ``(a, items)``.
 
@@ -30,18 +48,16 @@ def jigsaw_profile(width, depth, neck_width):
     """
     r = width / 2.0
     cy = depth - r
-    n_half = neck_width / 2.0
-    v_neck = neck_length(width, depth, neck_width)
     top = (0.0, cy + r)
-    if v_neck > 1e-6:
-        a = n_half
+    a = jigsaw_opening(width, depth, neck_width) / 2.0
+    if has_neck(width, depth, neck_width):
+        v_neck = neck_length(width, depth, neck_width)
         return a, [
             ("line", (-a, 0.0), (-a, v_neck)),
             ("arc", (-a, v_neck), top, (a, v_neck)),
             ("line", (a, v_neck), (a, 0.0)),
         ]
     # Short knob: the circle itself meets the seam line; it still locks as long as cy > 0.
-    a = math.sqrt(r * r - cy * cy)
     return a, [("arc", (-a, 0.0), top, (a, 0.0))]
 
 

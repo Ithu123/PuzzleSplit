@@ -38,12 +38,13 @@ def profile_points(params):
 def caption(params):
     """One line under the drawing that says what the numbers make."""
     if params.joint_type == "jigsaw":
-        length = joints.neck_length(params.joint_width, params.joint_depth, params.neck_width)
-        if length > 0.05:
+        p = (params.joint_width, params.joint_depth, params.neck_width)
+        if joints.has_neck(*p):
             return _tr("Neck {:.1f} mm wide, {:.1f} mm long; reach {:g} mm.").format(
-                params.neck_width, length, params.joint_depth)
-        return _tr("No straight neck: the head sits on the seam line (more reach gives a "
-                   "neck); reach {:g} mm.").format(params.joint_depth)
+                params.neck_width, max(joints.neck_length(*p), 0.0), params.joint_depth)
+        return _tr("No neck: the head sits on the seam line, {:.1f} mm wide there; the neck "
+                   "width has no effect. More reach gives a neck.").format(
+                       joints.jigsaw_opening(*p))
     if params.joint_type == "dovetail":
         a, _items = joints.dovetail_profile(params.joint_width, params.joint_depth,
                                             params.dovetail_angle)
@@ -64,6 +65,7 @@ class JointSketch(QtWidgets.QWidget):
         self.message = ""
         self.caption = ""
         self.paint_error = None   # Qt swallows errors in paintEvent; kept for tests
+        self.neck_label = ""      # the neck dimension as last drawn; kept for tests
 
     def set_params(self, params):
         self.params = params
@@ -136,14 +138,20 @@ class JointSketch(QtWidgets.QWidget):
             r = p.joint_width / 2
             self._dim(painter, at(-r, depth - r), at(r, depth - r),
                       "Ø {:g}".format(p.joint_width), "above")
-            n, v = p.neck_width / 2, -2.0   # neck: below the strip, with extension lines
+            # neck, or for a short knob the real opening on the seam line (where the profile
+            # leaves it): below the strip, with extension lines
+            n, v = abs(self.points[0][0]), -2.0
+            if joints.has_neck(p.joint_width, p.joint_depth, p.neck_width):
+                label = _tr("neck {:g}").format(p.neck_width)
+            else:
+                label = _tr("opening {:.1f}").format(2 * n)
             thin = QtGui.QPen(accent, 0.8, QtCore.Qt.DotLine)
             painter.setPen(thin)
             painter.drawLine(at(-n, 0), at(-n, v))
             painter.drawLine(at(n, 0), at(n, v))
             painter.setPen(QtGui.QPen(accent, 1.2))
-            self._dim(painter, at(-n, v), at(n, v), _tr("neck {:g}").format(p.neck_width),
-                      "right")
+            self._dim(painter, at(-n, v), at(n, v), label, "right")
+            self.neck_label = label   # for tests: what the dimension says
         elif p.joint_type == "dovetail":
             w = p.joint_width / 2
             self._dim(painter, at(-w, depth), at(w, depth), "{:g}".format(p.joint_width),

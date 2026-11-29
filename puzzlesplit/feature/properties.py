@@ -61,6 +61,8 @@ ENUMS = {
     "flip": ("Alternate", "Left", "Right"),
 }
 
+PROPERTY_OF = {name: prop for name, prop, *_ in PARAMS}   # SplitParams field -> property
+
 RENAMED = {"neck_ratio": "neck_width (the neck width in mm, ADR-0022)"}
 
 
@@ -88,10 +90,13 @@ def add_properties(obj):
         obj.addProperty(ptype, prop, group, tip)
         if name in ENUMS:
             setattr(obj, prop, list(ENUMS[name]))
-        _set(obj, name, prop, getattr(defaults, name))
+        set_param(obj, name, getattr(defaults, name))
 
 
-def _set(obj, name, prop, value):
+def set_param(obj, name, value):
+    """Set one parameter by its ``SplitParams`` field name, converted to the property's form
+    (enumeration spelling, ``MaxPartSize`` text)."""
+    prop = PROPERTY_OF[name]
     if name in ENUMS:
         value = {v.lower(): v for v in ENUMS[name]}[str(value).lower()]
     elif name == "max_part_size":
@@ -104,12 +109,8 @@ def _set(obj, name, prop, value):
 
 def set_params(obj, **values):
     """Set parameters by their ``SplitParams`` field name (e.g. ``clearance=0.2``)."""
-    props = {name: prop for name, prop, *_ in PARAMS}
     for name, value in values.items():
-        _set(obj, name, props[name], value)
-
-
-PROPERTY_OF = {name: prop for name, prop, *_ in PARAMS}   # SplitParams field -> property
+        set_param(obj, name, value)
 
 
 def params_from(obj):

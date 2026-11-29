@@ -44,11 +44,13 @@ def _label(text, at, colour):
 
 
 class SeamOverlay:
-    def __init__(self):
+    """Drawn into the active 3D view of ``doc`` (an ``App.Document``)."""
+
+    def __init__(self, doc):
         self.view = None
         self.root = coin.SoAnnotation()
-        doc = Gui.ActiveDocument
-        view = getattr(doc, "ActiveView", None) if doc else None
+        gdoc = Gui.getDocument(doc.Name)
+        view = getattr(gdoc, "ActiveView", None) if gdoc else None
         if view is not None and hasattr(view, "getSceneGraph"):
             self.view = view
             view.getSceneGraph().addChild(self.root)

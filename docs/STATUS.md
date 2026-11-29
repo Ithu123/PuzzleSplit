@@ -20,10 +20,14 @@ to push while any unchecked `BLOCKER(push)` line exists. Tick the box (`[x]`) to
 - GitHub owner/organisation for the repository URL (`package.xml` holds the placeholder
   `OWNER`). Needed by M6.
 
-No ADR is *Proposed*; 0001–0022 are all decided.
+No ADR is *Proposed*; 0001–0023 are all decided.
 
 ## Decided, not implemented yet
 
+- ADR-0023: refuse joints that cannot lock once the clearance is applied (undercut ≤ 0,
+  `core.joints.undercut`), with the undercut in the panel caption. Today a jigsaw with 8 mm
+  head and 5 mm reach is accepted at the default clearance, although it falls apart. Do it
+  before the first M5 coupon print.
 - ADR-0021: seam grid as an editable sketch (FR-08, SHOULD, after M5). Only the bed size as
   input, axis-parallel lines with distance constraints, own command and icon (first in the
   toolbar), sketch on the plane of the largest planar face, solid transparent while editing.
@@ -50,7 +54,9 @@ No ADR is *Proposed*; 0001–0022 are all decided.
   (`properties.upgrade`); `neck_ratio=` raises a TypeError naming `neck_width`. Panel labels
   *Reach* / *Neck width* and a live joint drawing (`gui/joint_sketch.py`, checked as PNG
   offscreen).
-- 176 tests green, GUI smoke test OK (40 checks).
+- Review of M4/M4.5 (2026-11-29): the short-knob drawing shows the real opening; double-click
+  and seam overlay use the split's own document; small clean-ups.
+- 177 tests green, GUI smoke test OK (41 checks).
 
 ## Owner's findings worth remembering
 
@@ -64,10 +70,12 @@ No ADR is *Proposed*; 0001–0022 are all decided.
 
 ## Next steps
 
-1. M5: print a coupon (set `Thickness` to the real joint material height), calibrate the
+1. Implement ADR-0023 (`core.joints.undercut`, validation, caption) before the first coupon
+   print.
+2. M5: print a coupon (set `Thickness` to the real joint material height), calibrate the
    defaults (SPEC §7: clearance, joint width, reach, neck width), print the reference
    projects, log in `docs/prints/`. Then the seam grid sketch (ADR-0021).
-2. Later: pick manual joint positions in the 3D view; a task panel for the coupon (owner's
+3. Later: pick manual joint positions in the 3D view; a task panel for the coupon (owner's
    wish: double-click a coupon to edit its joint); live preview in the split panel (today
    the pieces update on *Apply*).
 
@@ -109,6 +117,8 @@ No ADR is *Proposed*; 0001–0022 are all decided.
   radius at the neck (FR-20) and a narrow-neck printability warning: after M5 (ADR-0022).
 - With reach = head diameter (the default jigsaw) the neck is only 0.5 mm long; M5 shows
   whether the default shape needs more reach.
+- Joints that cannot lock after the clearance are accepted until ADR-0023 is implemented (short
+  knob with little reach, wide neck, shallow dovetail).
 
 ## Session log
 
@@ -130,3 +140,4 @@ No ADR is *Proposed*; 0001–0022 are all decided.
 | 2026-11-29 | Claude Opus 5.5 | M4 checklist fixes: view providers for headless files (`slotActivateDocument`), coupon from a selected piece, panel checks values before writing (`ParamError`), warnings notification, 0.00 coupon pair (SPEC v0.6); checklist rewritten with answers; ADR-0022 proposed (M4.5 jigsaw neck parameters); 169 tests green, GUI smoke OK. |
 | 2026-11-29 | Claude Opus 5.5 | Notification: short popup + full list in the report view. Outside review of ADR-0019/0020/0022; owner chose option 2 for ADR-0022 (reach stays) and accepted all three. M4.5: `JointNeckWidth` replaces `JointNeckRatio` (exact upgrade of old files), panel joint sketch; SPEC v0.7; 176 tests green, GUI smoke OK. |
 | 2026-11-29 | Claude Opus 5.5 | Committed M4 fixes (111738c) and M4.5 (343e2d3). Owner completed checklist §4b and §5: M4 and M4.5 done; next M5. |
+| 2026-11-29 | Claude Opus 5.5 | Review of M4/M4.5: joints that cannot lock after the clearance are accepted (short knob); ADR-0023 proposed and accepted by the owner (option B). Owner checked the two new GUI items. Clean-up: short-knob drawing shows the real opening (`core.joints.jigsaw_opening`), clearer neck message, double-click/overlay in the split's own document, `properties.set_param` public, smoke-test check fixed; 177 tests green, GUI smoke OK. |

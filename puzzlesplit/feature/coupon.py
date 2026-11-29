@@ -42,7 +42,7 @@ class Coupon:
                 obj.addProperty(ptype, prop, "Joint", tip)
                 if name == "joint_type":
                     obj.JointType = list(JOINT_TYPES)
-                props._set(obj, name, prop, getattr(defaults, name))
+                props.set_param(obj, name, getattr(defaults, name))
         if "Clearances" not in obj.PropertiesList:
             obj.addProperty("App::PropertyFloatList", "Clearances", "Coupon",
                             "One pair per clearance (gap between mating faces, mm)")

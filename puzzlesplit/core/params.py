@@ -120,8 +120,9 @@ class SplitParams:
                  "neck_width")
             need(self.neck_width > 2 * self.clearance,
                  f"jigsaw: neck_width ({self.neck_width:g} mm) must be more than twice the "
-                 f"clearance ({2 * self.clearance:g} mm), otherwise the neck vanishes",
-                 "neck_width")
+                 f"clearance ({2 * self.clearance:g} mm): the clearance takes "
+                 f"{self.clearance:g} mm off the knob's neck, and what is left must stay "
+                 "wider than the gap", "neck_width")
             need(self.joint_depth > self.joint_width / 2,
                  f"jigsaw: joint_depth ({self.joint_depth:g} mm) must exceed half "
                  f"the joint_width (> {self.joint_width / 2:g} mm), otherwise it cannot lock",

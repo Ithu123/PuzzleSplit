@@ -162,12 +162,20 @@ def test_headless_file():
     kids = [o.Name for o in split.ViewObject.Proxy.claimChildren()] if ok else []
     check("headless file: pieces nested", kids == [p.Name for p in split.Pieces], kids)
     if ok:
-        Gui.ActiveDocument.setEdit(split.Name, 0)
+        # another document is active: the double-click must still edit the split's own
+        other = App.newDocument("SmokeOther")
+        App.setActiveDocument(other.Name)
+        other_active = Gui.ActiveDocument.Document.Name == other.Name
+        split.ViewObject.Proxy.doubleClicked(split.ViewObject)
         panel = _panel(split)
-        check("headless file: double-click opens the panel", panel is not None
-              and Gui.Control.activeDialog())
+        gdoc = Gui.getDocument(doc.Name)
+        check("headless file: double-click opens the panel", other_active and panel is not None
+              and Gui.Control.activeDialog() and gdoc.getInEdit() is not None
+              and gdoc.getInEdit().Object.Name == split.Name
+              and Gui.getDocument(other.Name).getInEdit() is None)
         if panel is not None:
             panel.reject()
+        App.closeDocument(other.Name)
     App.closeDocument(doc.Name)
 
 
@@ -243,6 +251,12 @@ def test_split_command_and_panel():
     check("joint sketch follows the fields", abs(sk.params.neck_width - 2.5) < 1e-9
           and "long" in sk.caption and sk.paint_error is None
           and abs(split.JointNeckWidth.Value - 4.0) < 1e-9, sk.caption, sk.paint_error)
+    panel.widgets["JointDepth"].setValue(7.0)
+    panel.widgets["JointNeckWidth"].setValue(4.0)
+    sk.grab()
+    check("joint sketch: a short knob shows its real opening", "no effect" in sk.caption
+          and sk.neck_label == "opening 5.3" and sk.paint_error is None,
+          sk.caption, sk.neck_label, sk.paint_error)
     panel.widgets["JointNeckWidth"].setValue(9.0)
     sk.grab()
     check("joint sketch shows a bad neck", "neck_width" in sk.message and sk.paint_error is None,
@@ -262,9 +276,9 @@ def test_split_command_and_panel():
     refused = panel.apply() is False
     check("bad value is not applied", refused and abs(split.Clearance.Value - 0.3) < 1e-9
           and not stale(doc), split.Clearance)
-    check("bad value is shown and marked", panel.error.isVisible() is not None
-          and not panel.error.isHidden() and "Clearance" in panel.error.text()
-          and panel.marked is panel.widgets["Clearance"], panel.error.text())
+    check("bad value is shown and marked", not panel.error.isHidden()
+          and "Clearance" in panel.error.text() and panel.marked is panel.widgets["Clearance"],
+          panel.error.text())
     check("bad value keeps the panel open", panel.accept() is False
           and Gui.Control.activeDialog())
     panel.widgets["Clearance"].setValue(0.3)
