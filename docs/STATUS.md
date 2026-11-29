@@ -3,9 +3,8 @@
 > Update this file at the **end of every working session** (see `AGENTS.md`). Keep it short:
 > it describes the present, not history. History is in git and the session log below.
 
-**Current milestone:** M4.5 — jigsaw neck width: code done and committed; DoD open: the
-owner checks the panel sketch (testing-gui.md §4b). M4 is done (owner re-tests §5 once).
-**Next milestone:** M5 — acceptance prints and calibration (ROADMAP).
+**Current milestone:** M5 — acceptance prints and calibration (ROADMAP). Not started.
+M4 and M4.5 are done: the owner completed the GUI checklist on 2026-11-29.
 **Last updated:** 2026-11-29
 
 ## Blockers
@@ -18,8 +17,6 @@ to push while any unchecked `BLOCKER(push)` line exists. Tick the box (`[x]`) to
 
 ## Waiting for the owner (non-blocking)
 
-- [`testing-gui.md`](testing-gui.md) §4b (joint sketch, M4.5 DoD) and a re-test of §5
-  (notification: short popup, full list in the report view). Everything else is ticked.
 - GitHub owner/organisation for the repository URL (`package.xml` holds the placeholder
   `OWNER`). Needed by M6.
 
@@ -67,11 +64,10 @@ No ADR is *Proposed*; 0001–0022 are all decided.
 
 ## Next steps
 
-1. Owner: checklist §4b and §5.
-2. M5: print a coupon (set `Thickness` to the real joint material height), calibrate the
+1. M5: print a coupon (set `Thickness` to the real joint material height), calibrate the
    defaults (SPEC §7: clearance, joint width, reach, neck width), print the reference
    projects, log in `docs/prints/`. Then the seam grid sketch (ADR-0021).
-3. Later: pick manual joint positions in the 3D view; a task panel for the coupon (owner's
+2. Later: pick manual joint positions in the 3D view; a task panel for the coupon (owner's
    wish: double-click a coupon to edit its joint); live preview in the split panel (today
    the pieces update on *Apply*).
 
@@ -133,3 +129,4 @@ No ADR is *Proposed*; 0001–0022 are all decided.
 | 2026-11-29 | Claude Opus 5.5 | ADR-0021 accepted (seam grid sketch, FR-08, after M5; sketch on the plate plane, transparent solid instead of section view after the owner's test); ADR-0019 gets the warnings notification. No code changes; next: M4 checklist fixes. |
 | 2026-11-29 | Claude Opus 5.5 | M4 checklist fixes: view providers for headless files (`slotActivateDocument`), coupon from a selected piece, panel checks values before writing (`ParamError`), warnings notification, 0.00 coupon pair (SPEC v0.6); checklist rewritten with answers; ADR-0022 proposed (M4.5 jigsaw neck parameters); 169 tests green, GUI smoke OK. |
 | 2026-11-29 | Claude Opus 5.5 | Notification: short popup + full list in the report view. Outside review of ADR-0019/0020/0022; owner chose option 2 for ADR-0022 (reach stays) and accepted all three. M4.5: `JointNeckWidth` replaces `JointNeckRatio` (exact upgrade of old files), panel joint sketch; SPEC v0.7; 176 tests green, GUI smoke OK. |
+| 2026-11-29 | Claude Opus 5.5 | Committed M4 fixes (111738c) and M4.5 (343e2d3). Owner completed checklist §4b and §5: M4 and M4.5 done; next M5. |

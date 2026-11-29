@@ -39,13 +39,13 @@ met and `STATUS.md` has been updated. Requirement IDs refer to [`SPEC.md`](SPEC.
 - Coupon command (FR-60).
 - `docs/testing-gui.md` checklist.
 - **DoD:** the owner completes the GUI checklist on the reference projects.
-  Done 2026-11-29 (only the re-test of the reworked notification is open).
+  Done 2026-11-29.
 
 ## M4.5 — Jigsaw shape before calibration
 - Jigsaw parameters the owner can read: neck width in mm instead of `JointNeckRatio`, the
   reach (`JointDepth`) stays; a sketch of the joint with the derived neck length in the task
   panel ([ADR-0022](adr/0022-jigsaw-neck-parameters.md), accepted; SPEC v0.7).
-  Code done 2026-11-29; waiting for the owner's check of the sketch.
+  Done 2026-11-29 (owner checked the sketch).
   Must come before M5, because M5 calibrates these parameters.
 - **DoD:** tests for the new profile; the owner confirms the panel sketch.
 

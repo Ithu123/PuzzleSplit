@@ -98,18 +98,20 @@ Split `CdPage` with `CdPageSeams` (two crossing seams, numbers 0 and 1).
 Double-click any split. The *Joint* box now has *Reach* (was *Depth*) and *Neck width* (was
 *Neck ratio*, converted: 0.5 × 8 mm = 4 mm), and a drawing of the joint below the fields.
 
-- [ ] The drawing shows the knob on the seam line (dashed) with Ø (head), *reach* and *neck*
+- [x] The drawing shows the knob on the seam line (dashed) with Ø (head), *reach* and *neck*
       dimensions; below it a line like "Neck 4.0 mm wide, 0.5 mm long; reach 8 mm."
-- [ ] Set *Reach* to 12: the drawing grows a long neck while you type ("… 4.2 mm long"); the
+- [x] Set *Reach* to 12: the drawing grows a long neck while you type ("… 4.2 mm long"); the
       pieces only change on *Apply*.
-- [ ] Set *Neck width* to 9 (wider than the head): the drawing is replaced by a message; *Apply*
+- [x] Set *Neck width* to 9 (wider than the head): the drawing is replaced by a message; *Apply*
       refuses it with the red message at the top.
-- [ ] *Joint type* = Dovetail: the drawing shows the trapezoid with its width, angle and reach;
+- [x] *Joint type* = Dovetail: the drawing shows the trapezoid with its width, angle and reach;
       *Neck width* is disabled.
-- [ ] The drawing is readable in your theme (light/dark) and does not get cut off at the width
+- [x] The drawing is readable in your theme (light/dark) and does not get cut off at the width
       of your task panel.
-- [ ] Open a file saved before this change (e.g. your `gui_test_document.FCStd`): the split
+- [-] Open a file saved before this change (e.g. your `gui_test_document.FCStd`): the split
       has *Neck width* instead of *Neck ratio* and the pieces look the same as before.
+      Owner: could not find an old file; not relevant. Covered headless by
+      `tests/test_m45_jigsaw.py` (old split and coupon saved, reopened, same shape).
 
 ## 5. Warnings (FR-43)
 
@@ -130,7 +132,7 @@ Double-click any split. The *Joint* box now has *Reach* (was *Depth*) and *Neck 
       notification comes again. Set it empty and recompute: no notification.
       While the panel is open, no notification is shown (the panel lists the warnings).
       (owner: the popup was gone too fast and the list could not be found again.)
-- [ ] **(re-test)** The popup now has one short line ("… 3 warning(s). The list is in the
+- [x] **(re-test)** The popup now has one short line ("… 3 warning(s). The list is in the
       report view …"). The report view (*View ▸ Panels ▸ Report view*) shows the full list
       with the codes and keeps it. Older popups are also listed when you click the
       notification button at the right end of the status bar.
