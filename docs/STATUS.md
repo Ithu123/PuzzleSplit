@@ -3,8 +3,9 @@
 > Update this file at the **end of every working session** (see `AGENTS.md`). Keep it short:
 > it describes the present, not history. History is in git and the session log below.
 
-**Current milestone:** M4 — GUI, done except the owner's re-test of §5 (notification).
-Next: M4.5 (ADR-0022, accepted).
+**Current milestone:** M4.5 — jigsaw neck width: code done and committed; DoD open: the
+owner checks the panel sketch (testing-gui.md §4b). M4 is done (owner re-tests §5 once).
+**Next milestone:** M5 — acceptance prints and calibration (ROADMAP).
 **Last updated:** 2026-11-29
 
 ## Blockers
@@ -15,98 +16,67 @@ to push while any unchecked `BLOCKER(push)` line exists. Tick the box (`[x]`) to
 - [x] **BLOCKER(push)** Decide the license → MIT, ADR-0012 Accepted (2026-11-14) — Paul —
   [ADR-0012](adr/0012-hosting-and-license.md)
 
-## Decisions awaiting the owner (non-blocking)
+## Waiting for the owner (non-blocking)
 
+- [`testing-gui.md`](testing-gui.md) §4b (joint sketch, M4.5 DoD) and a re-test of §5
+  (notification: short popup, full list in the report view). Everything else is ticked.
 - GitHub owner/organisation for the repository URL (`package.xml` holds the placeholder
   `OWNER`). Needed by M6.
-- Re-test [`testing-gui.md`](testing-gui.md) §5 (notification: short popup, full list in
-  the report view).
 
-## Decided 2026-11-29 (not implemented yet)
+No ADR is *Proposed*; 0001–0022 are all decided.
 
-- ADR-0021 **Accepted**: seam grid as an editable sketch (FR-08, after M5). Only the bed size as
+## Decided, not implemented yet
+
+- ADR-0021: seam grid as an editable sketch (FR-08, SHOULD, after M5). Only the bed size as
   input, axis-parallel lines with distance constraints, own command and icon (first in the
-  toolbar), sketch attached to the plane of the largest planar face, solid transparent while
-  editing (the Sketcher's section view showed only the underside in the owner's test).
-  ADR-0004, SPEC v0.5 (§3, FR-08) and the ROADMAP are updated.
+  toolbar), sketch on the plane of the largest planar face, solid transparent while editing.
 
-## Done before M3 (details in git history)
+## Done (details in git history and the ADRs)
 
-- M0: package skeleton, headless test runner, layering/package tests, GUI smoke test, dev
-  install via symlink. Owner confirmed the workbench in the GUI.
-- M1: `core.split_shape` for straight seams, jigsaw/dovetail, *Even* placement (ADR-0005).
-- M2: curved/poly/closed seams, X/T junctions, *Auto*/*Manual* placement, FR-41/42 warnings,
-  CD page and sign fixtures (ADR-0014..0016). Review fixes: seam ends on the outline, one
-  boolean per row, SPEC §5.4 warning-code table with sync test.
-- On the owner's real A4 CD page (2 mm rib at y = 0): *Auto* places no joints and warns
-  `butt-section`; joints need a rib ≈ 18.4 mm wide (ADR-0007).
+- M0–M2: skeleton, test runner, `core.split_shape` with straight/curved/poly/closed seams,
+  junctions, jigsaw/dovetail, *Auto*/*Even*/*Manual* placement, FR-40..42 warnings, CD page
+  and sign fixtures (ADR-0005, 0014–0016).
+- M3: parametric `PuzzleSplit` object with one `Piece` object per piece, all SPEC §7
+  parameters as properties, `SeamOptions` that follow their seams (ADR-0017, 0018).
+- M4 (commits 0ca7f70, 111738c; ADR-0019, 0020): commands *Split into puzzle pieces* and
+  *Clearance coupon*; view providers through `feature/hooks.py` (also for files saved
+  headless: attached on `slotActivateDocument`, because FreeCAD 1.1.4 never calls
+  `slotFinishRestoreDocument` on Python observers); task panel with all parameters, seam
+  table, warnings list, seam overlay, one transaction; values checked before writing
+  (`core.ParamError.field` marks the field); warnings notification (short popup + full list
+  in the report view); parametric coupon 0.00–0.30 mm with stroke-digit engraving, takes the
+  joint of a selected split or piece. `examples/gui_test_document.py` builds the checklist
+  document.
+- M4.5 (ADR-0022, SPEC v0.7): `JointNeckWidth` (mm) replaces `JointNeckRatio`; `JointDepth`
+  stays the reach (the owner designs for the space a part leaves). Neck length derived
+  (`core.joints.neck_length`). Old files are converted on restore with the same shape
+  (`properties.upgrade`); `neck_ratio=` raises a TypeError naming `neck_width`. Panel labels
+  *Reach* / *Neck width* and a live joint drawing (`gui/joint_sketch.py`, checked as PNG
+  offscreen).
+- 176 tests green, GUI smoke test OK (40 checks).
 
-## Done in M3 (details in git history and ADR-0017/0018)
+## Owner's findings worth remembering
 
-- `make_split` creates a parametric `PuzzleSplit` object with one `Piece` object per piece,
-  every SPEC §7 parameter as a property, `SeamOptions` that follow their seams, FR-52
-  hide/restore. Review fixes: FR-14 order on closed seams, base and seams in global
-  coordinates.
-
-## M4 status (2026-11-20)
-
-- Owner decisions: Q5 → commands *Split into puzzle pieces* and *Clearance coupon*, own icons;
-  task panel "basic" (no picking in 3D yet); coupon as a parametric object; engraving optional
-  (on by default) with own stroke digits. SPEC v0.4: FR-60 wording, Coupon in the glossary, Q5
-  resolved.
-- GUI (`puzzlesplit/gui/`): commands, view providers (pieces nested under the split, warning
-  colour and icon, FR-43), task panel with all parameters, `SeamOptions` table, result and
-  warnings list, seam numbers and arrows in the 3D view (`seam_overlay.py`). Create/edit/cancel
-  run in one transaction (ADR-0019).
-- Feature layer: `hooks.py` (the GUI attaches view providers without being imported,
-  ADR-0006), `coupon.py` (`make_coupon`, `PuzzleSplit::Coupon`), `inputs_from_selection`,
-  `seam_outlines_of`, table helpers in `properties.py`. Core: `coupon.py`, `digits.py` (stroke
-  font), `overview.py` (seam outlines), `SplitWarning.parse`.
-- 163 tests green (24 new in `tests/test_m4_coupon.py`, `tests/test_m4_gui_support.py`).
-  GUI smoke test extended (commands, panel Apply/OK/Cancel, cancel on create, warning colours,
-  reopen, coupon): OK.
-- `examples/gui_test_document.py` builds `build/gui_test_document.FCStd` for the checklist.
-
-## M4 fixes after the owner's first checklist pass (2026-11-29)
-
-- Files saved without the GUI: FreeCAD 1.1.4 never calls `slotFinishRestoreDocument` on
-  Python observers (measured). View providers are now attached on `slotActivateDocument`;
-  `attach` is called by the view providers themselves (FreeCAD does not when a proxy is set
-  late). Tree nesting checked offscreen.
-- Coupon command accepts a piece as "its split" (`feature.split_of`); reports the joint used.
-- Task panel checks all values before writing (`ParamError.field` in the core); bad values:
-  red message at the top, field marked, nothing written, *OK* stays open. Same message when a
-  recompute fails.
-- Warnings notification (ADR-0019): `hooks.recomputed` → `Console.PrintUserWarning`, not
-  while the split's panel is open, once more on *OK*.
-- Default coupon: 0.00 … 0.30 (7 pairs, 4 per row); clearance 0 checked (valid, exact).
-- Notification after the owner's second pass: the popup vanished too fast and user warnings
-  never reach the report view. Now a one-line popup plus the full list as a normal warning in
-  the report view.
-  SPEC v0.6 (FR-60).
-- Checklist rewritten (§3 bad values, §4 "Default (…)", §5 notification, §6, §7 property
-  view, §8 instructions) with answers to the owner's questions.
-- Owner's second checklist pass: everything ticked, §8 done. §3 "Clearance 3 mm applied" was
-  correct (the owner's `CdPage` split has a 13.5 mm joint, limit 3.375 mm). The owner's own
-  CD page still has the 2 mm rib (the widened ribs exist only in the `CdPage` fixture).
-- ADR-0019, ADR-0020 and ADR-0022 (M4.5, option 2: reach stays, neck width in mm) accepted by the owner (2026-11-29) after an outside
-  review (open points kept as risks below).
+- The owner's real CD page (`~/Nextcloud/Werkstatt/3 D Druck/CD-Ordner_Test/`, script
+  `CD-Ordnerseite.py`) has a 2 mm rib: *Auto* places no joints there (ADR-0007). The widened
+  20 mm ribs exist only in the `CdPage` test fixture. A rib that holds joints must be
+  2 × (`JointDepth` + `MinWall`) wide.
+- On the `CdPage` fixture the default joints look too large for the ribs (input for M5).
+- The owner's saved `build/gui_test_document.FCStd` contains their own splits (e.g. a 13.5 mm
+  joint on `CdPage`); do not overwrite it without asking. Rebuild into another file if needed.
 
 ## Next steps
 
-1. Owner: re-test §5 of the checklist.
-2. M4.5 (ADR-0022): `JointNeckWidth` replaces `JointNeckRatio` with an exact upgrade of old
-   files, panel joint sketch, SPEC §7 change.
-3. M5: print a coupon, calibrate the defaults (SPEC §7), print the reference projects, log in
-   `docs/prints/`. Then the seam grid sketch (ADR-0021).
-4. Later (not in M4): pick manual joint positions in the 3D view; a task panel for the coupon;
-   live preview in the panel (today the pieces update on *Apply*). Owner's wish
-   2026-11-29: double-click on a coupon opens a panel with its joint options.
+1. Owner: checklist §4b and §5.
+2. M5: print a coupon (set `Thickness` to the real joint material height), calibrate the
+   defaults (SPEC §7: clearance, joint width, reach, neck width), print the reference
+   projects, log in `docs/prints/`. Then the seam grid sketch (ADR-0021).
+3. Later: pick manual joint positions in the 3D view; a task panel for the coupon (owner's
+   wish: double-click a coupon to edit its joint); live preview in the split panel (today
+   the pieces update on *Apply*).
 
 ## Known risks
 
-- Jigsaw defaults (8 × 8 mm) give a very short neck (≈ 0.5 mm). It works, but the shape and the
-  defaults should be calibrated with the coupon (FR-60) and test prints.
 - Material-height rows are 1 mm apart across the seam; features narrower than that between
   two rows can be missed (ADR-0014). Exact along the seam.
 - Junction zones (17 mm) are conservative for right angles; on acute crossings a knob may still
@@ -128,9 +98,8 @@ to push while any unchecked `BLOCKER(push)` line exists. Tick the box (`[x]`) to
 - Recomputing only the split (`split.recompute()`, "Recompute object" in the GUI) leaves
   surplus pieces in the document until the next document recompute; the document observer
   only runs on `slotRecomputedDocument`.
-- NFR-05 polyline test (50 segments) runs 4.8–5.0 s on this machine today, also without the
-  M3 changes (the M2 review measured 3.5 s). It is close to its 5 s limit and may
-  fail on a busy machine. Levers: see the row-boolean risk below.
+- NFR-05 polyline test (50 segments): 3.6 s on 2026-11-29, but 4.8–5.0 s were measured on
+  2026-11-16. Its limit is 5 s; it may fail on a busy machine. Levers: see the row-boolean risk below.
 - Free-form (B-spline) seams cost ~2 s because their rows are polylines (ADR-0014).
 - Row booleans cost grows with the number of faces a row crosses. On the CD page (fixture build
   excluded): diagonal seam ≈ 4 s, 50-segment polyline ≈ 5 s. NFR-05 holds for its reference
@@ -163,3 +132,4 @@ to push while any unchecked `BLOCKER(push)` line exists. Tick the box (`[x]`) to
 | 2026-11-29 | Claude Opus 5.5 | M4 committed (0ca7f70) and the owner's checklist results separately (224b3c7). Answered the owner's questions (neck ratio, warnings, grid); ADR-0021 proposed (seam grid as an editable sketch). |
 | 2026-11-29 | Claude Opus 5.5 | ADR-0021 accepted (seam grid sketch, FR-08, after M5; sketch on the plate plane, transparent solid instead of section view after the owner's test); ADR-0019 gets the warnings notification. No code changes; next: M4 checklist fixes. |
 | 2026-11-29 | Claude Opus 5.5 | M4 checklist fixes: view providers for headless files (`slotActivateDocument`), coupon from a selected piece, panel checks values before writing (`ParamError`), warnings notification, 0.00 coupon pair (SPEC v0.6); checklist rewritten with answers; ADR-0022 proposed (M4.5 jigsaw neck parameters); 169 tests green, GUI smoke OK. |
+| 2026-11-29 | Claude Opus 5.5 | Notification: short popup + full list in the report view. Outside review of ADR-0019/0020/0022; owner chose option 2 for ADR-0022 (reach stays) and accepted all three. M4.5: `JointNeckWidth` replaces `JointNeckRatio` (exact upgrade of old files), panel joint sketch; SPEC v0.7; 176 tests green, GUI smoke OK. |

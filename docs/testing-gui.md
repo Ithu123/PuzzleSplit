@@ -73,7 +73,7 @@ Split `CdPage` with `CdPageSeams` (two crossing seams, numbers 0 and 1).
 
 - [x] Both seam numbers and arrows are shown; clicking a row in *Seams* draws that seam thicker
       in yellow.
-- [x] *Joint type* = Dovetail enables *Dovetail angle* and disables *Neck ratio*; *None*
+- [x] *Joint type* = Dovetail enables *Dovetail angle* and disables *Neck width*; *None*
       disables the joint fields. *Joints per seam* is only enabled for *Even*.
       Only the fields change; the pieces update on *Apply* (by design: a split can take a few
       seconds to recompute, so the panel does not recompute on every change).
@@ -92,6 +92,24 @@ Split `CdPage` with `CdPageSeams` (two crossing seams, numbers 0 and 1).
 - [x] *Positions* = `60 foo`, then *OK*: the panel stays open and says what is wrong (now in
       the red message at the top).
 - [x] Hovering a label or field shows its tooltip.
+
+## 4b. Joint sketch (M4.5, FR-20, ADR-0022)
+
+Double-click any split. The *Joint* box now has *Reach* (was *Depth*) and *Neck width* (was
+*Neck ratio*, converted: 0.5 × 8 mm = 4 mm), and a drawing of the joint below the fields.
+
+- [ ] The drawing shows the knob on the seam line (dashed) with Ø (head), *reach* and *neck*
+      dimensions; below it a line like "Neck 4.0 mm wide, 0.5 mm long; reach 8 mm."
+- [ ] Set *Reach* to 12: the drawing grows a long neck while you type ("… 4.2 mm long"); the
+      pieces only change on *Apply*.
+- [ ] Set *Neck width* to 9 (wider than the head): the drawing is replaced by a message; *Apply*
+      refuses it with the red message at the top.
+- [ ] *Joint type* = Dovetail: the drawing shows the trapezoid with its width, angle and reach;
+      *Neck width* is disabled.
+- [ ] The drawing is readable in your theme (light/dark) and does not get cut off at the width
+      of your task panel.
+- [ ] Open a file saved before this change (e.g. your `gui_test_document.FCStd`): the split
+      has *Neck width* instead of *Neck ratio* and the pieces look the same as before.
 
 ## 5. Warnings (FR-43)
 
@@ -167,8 +185,11 @@ and read *Result* (double-click the split to see the panel again).
 
 ## Notes
 
-- "It is not clear what *neck ratio* does: put it to 0.1, nothing changed." → Planned in
-  M4.5 (ROADMAP): a neck width in mm and a sketch of the joint in the panel.
+- "It is not clear what *neck ratio* does: put it to 0.1, nothing changed." → Done in
+  M4.5 (§4b): *neck width* in mm, and the panel shows a sketch of the joint with the
+  resulting neck length. With reach = head diameter (the defaults) the neck is only 0.5 mm
+  long whatever its width; more reach gives a visible neck
+  ([ADR-0022](adr/0022-jigsaw-neck-parameters.md)).
 - "Auto split in equal parts should be an option." → Planned as the seam grid command
   (ADR-0021, accepted, after M5): it draws an editable sketch with evenly spaced seams for a
   given bed size.

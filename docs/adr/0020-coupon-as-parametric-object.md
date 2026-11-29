@@ -22,7 +22,8 @@ font licences in the repo).
    pairs per row (three until 2026-11-29), the first row at the top. Everything lies on z = 0, ready to print. The
    command puts the coupon to the right of the visible model.
 3. **Parametric object (owner's choice).** `PuzzleSplit::Coupon` (FeaturePython) with
-   `JointType` (Jigsaw / Dovetail), `JointWidth`, `JointDepth`, `JointNeckRatio`,
+   `JointType` (Jigsaw / Dovetail), `JointWidth`, `JointDepth`, `JointNeckWidth` (until
+   ADR-0022: `JointNeckRatio`),
    `DovetailAngle`, `Clearances` (default 0.00 to 0.30 in 0.05 steps: seven pairs; 0.00 added
    on the owner's wish on 2026-11-29), `Thickness` (default 3 mm) and `Engrave`. Its shape is a
    compound of all halves. `make_coupon(doc, like=split)` copies the joint of a split, or of

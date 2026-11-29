@@ -27,9 +27,11 @@ PARAMS = (
     ("joint_width", "JointWidth", _LEN, "Joint",
      "Widest extent of a joint along the seam (jigsaw: head diameter)"),
     ("joint_depth", "JointDepth", _LEN, "Joint",
-     "How far a joint reaches across the seam"),
-    ("neck_ratio", "JointNeckRatio", "App::PropertyFloat", "Joint",
-     "Jigsaw: neck width divided by the joint width"),
+     "Reach: how far a joint reaches across the seam. A rib that holds joints must be "
+     "2 x (JointDepth + MinWall) wide"),
+    ("neck_width", "JointNeckWidth", _LEN, "Joint",
+     "Jigsaw: width of the neck, less than JointWidth. The neck length follows from width, "
+     "reach and neck width"),
     ("dovetail_angle", "DovetailAngle", "App::PropertyAngle", "Joint",
      "Dovetail: angle of the flanks against the seam normal"),
     ("placement", "JointPlacement", "App::PropertyEnumeration", "Joint placement",
@@ -58,6 +60,24 @@ ENUMS = {
     "placement": ("Auto", "Even", "Manual"),
     "flip": ("Alternate", "Left", "Right"),
 }
+
+RENAMED = {"neck_ratio": "neck_width (the neck width in mm, ADR-0022)"}
+
+
+def check_renamed(names):
+    """Raise TypeError for parameters of older versions, naming their replacement."""
+    for name in names:
+        if name in RENAMED:
+            raise TypeError(f"{name} was replaced by {RENAMED[name]}")
+
+
+def upgrade(obj):
+    """Convert properties of documents saved by older versions; call after
+    ``add_properties`` when a document is restored. Keeps the joint shape exactly."""
+    if "JointNeckRatio" in obj.PropertiesList:   # ADR-0022: ratio -> neck width in mm
+        obj.JointNeckWidth = obj.JointNeckRatio * obj.JointWidth.Value
+        obj.removeProperty("JointNeckRatio")
+
 
 def add_properties(obj):
     """Add every parameter property that ``obj`` does not have yet, with its default."""

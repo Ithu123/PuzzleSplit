@@ -66,7 +66,7 @@ class TestParamErrors(unittest.TestCase):
     def test_fr50_validation_names_the_field_at_fault(self):
         cases = ((dict(clearance=3.0), "clearance"), (dict(clearance=-1), "clearance"),
                  (dict(joint_width=0), "joint_width"), (dict(joint_depth=3.0), "joint_depth"),
-                 (dict(neck_ratio=1.5), "neck_ratio"), (dict(max_part_size="big"),
+                 (dict(neck_width=8.5), "neck_width"), (dict(max_part_size="big"),
                                                        "max_part_size"),
                  (dict(joint_type="dovetail", dovetail_angle=50), "dovetail_angle"),
                  (dict(sample_step=0), "sample_step"))
@@ -85,7 +85,7 @@ class TestParamErrors(unittest.TestCase):
         values = {prop: 0 for _n, prop, *_ in props.PARAMS}
         values.update(Clearance=0.2, JointType="Dovetail", JointPlacement="Even",
                       FlipSide="Left", MaxPartSize=" 200x200 ", JointWidth=10.0,
-                      JointDepth=6.0, JointNeckRatio=0.5, DovetailAngle=15.0, JointPitch=40.0,
+                      JointDepth=6.0, JointNeckWidth=4.0, DovetailAngle=15.0, JointPitch=40.0,
                       SampleStep=1.0)
         p = props.params_from_values(values)
         self.assertEqual((p.joint_type, p.placement, p.flip), ("dovetail", "even", "left"))

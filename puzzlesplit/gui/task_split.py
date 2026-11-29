@@ -16,6 +16,7 @@ from puzzlesplit.core import ParamError, SplitWarning
 from puzzlesplit.feature import properties as props
 from puzzlesplit.feature import seam_outlines_of
 
+from .joint_sketch import JointSketch
 from .resources import icon_path
 from .seam_overlay import SeamOverlay
 
@@ -28,8 +29,8 @@ LABELS = {
     "MaxPartSize": QT_TRANSLATE_NOOP("PuzzleSplit", "Max. part size"),
     "JointType": QT_TRANSLATE_NOOP("PuzzleSplit", "Joint type"),
     "JointWidth": QT_TRANSLATE_NOOP("PuzzleSplit", "Width"),
-    "JointDepth": QT_TRANSLATE_NOOP("PuzzleSplit", "Depth"),
-    "JointNeckRatio": QT_TRANSLATE_NOOP("PuzzleSplit", "Neck ratio"),
+    "JointDepth": QT_TRANSLATE_NOOP("PuzzleSplit", "Reach"),
+    "JointNeckWidth": QT_TRANSLATE_NOOP("PuzzleSplit", "Neck width"),
     "DovetailAngle": QT_TRANSLATE_NOOP("PuzzleSplit", "Dovetail angle"),
     "JointPlacement": QT_TRANSLATE_NOOP("PuzzleSplit", "Placement"),
     "JointCount": QT_TRANSLATE_NOOP("PuzzleSplit", "Joints per seam"),
@@ -61,11 +62,12 @@ ENUM_TEXT = {
 # (minimum, maximum, step, decimals, suffix) for number properties
 RANGES = {
     "Clearance": (0.0, 5.0, 0.05, 2, " mm"),
-    "JointNeckRatio": (0.05, 0.95, 0.05, 2, ""),
     "DovetailAngle": (1.0, 44.0, 1.0, 1, " °"),
     "MinPieceVolume": (0.0, 1e6, 1.0, 1, " mm³"),
 }
 LENGTH = (0.0, 1e4, 0.5, 2, " mm")
+SKETCH_FIELDS = ("joint_type", "joint_width", "joint_depth", "neck_width", "dovetail_angle",
+                 "clearance")
 ERROR_STYLE = "background-color: #f5b7b1; color: #000000;"
 BANNER_STYLE = ("background-color: #c0392b; color: #ffffff; padding: 6px; "
                 "border-radius: 3px; font-weight: bold;")
@@ -111,6 +113,11 @@ class SplitTaskPanel:
         self.warnings_box = self._warnings_box()
         self.form = [boxes["Split"], boxes["Joint"], boxes["Joint placement"], self.seams_box,
                      boxes["Checks"], self.warnings_box]
+        self.sketch = JointSketch()   # the joint profile, redrawn while typing (ADR-0022)
+        boxes["Joint"].layout().addRow(self.sketch)
+        for prop in ("JointWidth", "JointDepth", "JointNeckWidth", "DovetailAngle", "Clearance"):
+            self.widgets[prop].valueChanged.connect(self._update_sketch)
+        self.widgets["JointType"].currentIndexChanged.connect(self._update_sketch)
         self.widgets["JointType"].currentIndexChanged.connect(self._enable)
         self.widgets["JointPlacement"].currentIndexChanged.connect(self._enable)
         self.widgets["JointPlacement"].currentIndexChanged.connect(self._default_texts)
@@ -210,6 +217,7 @@ class SplitTaskPanel:
             else:
                 w.setValue(getattr(value, "Value", value))
         self._enable()
+        self._update_sketch()
         self._load_table()
         self._load_result()
 
@@ -276,6 +284,16 @@ class SplitTaskPanel:
             item.setData(QtCore.Qt.UserRole, (w.seam, w.piece))
             self.warning_list.addItem(item)
 
+    def _update_sketch(self, *_args):
+        params = props.params_from_values(self._panel_values())
+        try:
+            params.validated()
+        except ParamError as exc:
+            if exc.field in SKETCH_FIELDS:   # other bad fields do not change the drawing
+                self.sketch.show_error(str(exc))
+                return
+        self.sketch.set_params(params)
+
     def _enable(self, *_args):
         jt = self.widgets["JointType"].currentData()
         mode = self.widgets["JointPlacement"].currentData()
@@ -283,7 +301,7 @@ class SplitTaskPanel:
         for prop in ("JointWidth", "JointDepth", "JointPlacement", "JointPitch", "JointMargin",
                      "FlipSide", "MinJointHeight", "MinWall"):
             self.widgets[prop].setEnabled(joints)
-        self.widgets["JointNeckRatio"].setEnabled(jt == "Jigsaw")
+        self.widgets["JointNeckWidth"].setEnabled(jt == "Jigsaw")
         self.widgets["DovetailAngle"].setEnabled(jt == "Dovetail")
         self.widgets["JointCount"].setEnabled(joints and mode == "Even")
 

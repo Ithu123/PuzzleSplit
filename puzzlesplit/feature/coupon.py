@@ -17,7 +17,7 @@ from . import hooks
 from . import properties as props
 from .split import split_of
 
-JOINT_FIELDS = ("joint_type", "joint_width", "joint_depth", "neck_ratio", "dovetail_angle")
+JOINT_FIELDS = ("joint_type", "joint_width", "joint_depth", "neck_width", "dovetail_angle")
 JOINT_TYPES = ("Jigsaw", "Dovetail")
 
 
@@ -58,6 +58,7 @@ class Coupon:
 
     def onDocumentRestored(self, obj):
         self._setup(obj)
+        props.upgrade(obj)
 
     def execute(self, obj):
         obj.Shape = Part.makeCompound(
@@ -91,7 +92,7 @@ def make_coupon(doc=None, name="Coupon", like=None, clearances=None, thickness=N
     thickness   plate height in mm (default 3)
     engrave     engrave the clearance value on both halves of each pair
     joint       joint fields of ``SplitParams``: ``joint_type`` (or ``joint``),
-                ``joint_width``, ``joint_depth``, ``neck_ratio``, ``dovetail_angle``
+                ``joint_width``, ``joint_depth``, ``neck_width``, ``dovetail_angle``
 
     Call ``doc.recompute()`` afterwards to compute the pairs.
     """
@@ -99,6 +100,7 @@ def make_coupon(doc=None, name="Coupon", like=None, clearances=None, thickness=N
         if "joint_type" in joint:
             raise TypeError("give either joint or joint_type, not both")
         joint["joint_type"] = joint.pop("joint")
+    props.check_renamed(joint)
     unknown = sorted(set(joint) - set(JOINT_FIELDS))
     if unknown:
         raise TypeError(f"unknown coupon parameter(s): {', '.join(unknown)}")

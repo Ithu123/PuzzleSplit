@@ -1,6 +1,6 @@
 # PuzzleSplit — Specification
 
-Status: **Draft v0.6** · Last updated: 2026-11-29 · Owner: Paul Baier
+Status: **Draft v0.7** · Last updated: 2026-11-29 · Owner: Paul Baier
 
 This document defines **what** PuzzleSplit does. **Why** a decision was made lives in
 [`adr/`](adr/README.md). **Where we are** lives in [`STATUS.md`](STATUS.md). **What comes next**
@@ -134,7 +134,9 @@ seams the user draws. Each piece prints on its own and the pieces fit back toget
 
 ### 5.3 Joints
 - **FR-20 MUST** Provide the joint types **Jigsaw knob** and **Dovetail**. Both are parameterised
-  2D profiles: width, depth, neck/angle and corner radius.
+  2D profiles: jigsaw by head diameter, reach and neck width; dovetail by width, reach and
+  angle ([ADR-0022](adr/0022-jigsaw-neck-parameters.md)). A corner radius is decided after the
+  M5 prints.
 - **FR-21 MUST** Orient each joint along the local seam normal, so that joints work on curved
   seams.
 - **FR-22 MUST** Offer placement modes per seam:
@@ -270,8 +272,8 @@ snake_case field names in brackets.
 | `Clearance` (`clearance`) | 0.15 mm | Gap between mating faces. Calibrate with a coupon. |
 | `JointType` (`joint_type`) | Jigsaw | Jigsaw / Dovetail |
 | `JointWidth` (`joint_width`) | 8 mm | Widest extent along the seam (jigsaw: head diameter) |
-| `JointDepth` (`joint_depth`) | 8 mm | Perpendicular to the seam. Jigsaw needs > `JointWidth`/2 to lock. |
-| `JointNeckRatio` / `DovetailAngle` (`neck_ratio` / `dovetail_angle`) | 0.5 / 15° | Type-specific |
+| `JointDepth` (`joint_depth`) | 8 mm | Reach across the seam. Jigsaw needs > `JointWidth`/2 to lock. |
+| `JointNeckWidth` / `DovetailAngle` (`neck_width` / `dovetail_angle`) | 4 mm / 15° | Type-specific. Jigsaw: neck width, less than `JointWidth` ([ADR-0022](adr/0022-jigsaw-neck-parameters.md)). |
 | `JointPlacement` (`placement`) | Auto | Auto / Even / Manual. Not `Placement`: that name is FreeCAD's object position. |
 | `JointCount` / `JointPitch` (`joint_count` / `joint_pitch`) | 0 / 40 mm | *Even*: count per seam, 0 = by pitch. *Auto*: pitch only. |
 | `MinJointHeight` (`min_joint_height`) | 2.0 mm | *Auto* mode and warnings |

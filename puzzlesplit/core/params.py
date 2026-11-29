@@ -40,8 +40,8 @@ class SplitParams:
     clearance: float = 0.15        # gap between mating faces (FR-11)
     joint_type: str = "jigsaw"     # FR-20
     joint_width: float = 8.0       # widest extent along the seam (jigsaw: head diameter)
-    joint_depth: float = 8.0       # protrusion perpendicular to the seam
-    neck_ratio: float = 0.5        # jigsaw: neck width / joint_width
+    joint_depth: float = 8.0       # reach across the seam (ADR-0022)
+    neck_width: float = 4.0        # jigsaw: width of the neck (ADR-0022)
     dovetail_angle: float = 15.0   # dovetail: flank angle against the seam normal
     placement: str = "auto"        # FR-22
     joint_count: int = 0           # even: fixed count per seam; 0 = derive from joint_pitch
@@ -114,7 +114,14 @@ class SplitParams:
             need(opt.flip in (None,) + FLIP_MODES,
                  f"seam {key}: flip must be one of {FLIP_MODES}", "seam_options")
         if self.joint_type == "jigsaw":
-            need(0 < self.neck_ratio < 1, "neck_ratio must be between 0 and 1", "neck_ratio")
+            need(0 < self.neck_width < self.joint_width,
+                 f"jigsaw: neck_width ({self.neck_width:g} mm) must be > 0 and less than the "
+                 f"joint_width ({self.joint_width:g} mm), otherwise it cannot lock",
+                 "neck_width")
+            need(self.neck_width > 2 * self.clearance,
+                 f"jigsaw: neck_width ({self.neck_width:g} mm) must be more than twice the "
+                 f"clearance ({2 * self.clearance:g} mm), otherwise the neck vanishes",
+                 "neck_width")
             need(self.joint_depth > self.joint_width / 2,
                  f"jigsaw: joint_depth ({self.joint_depth:g} mm) must exceed half "
                  f"the joint_width (> {self.joint_width / 2:g} mm), otherwise it cannot lock",

@@ -284,7 +284,7 @@ class TestParameters(DocCase):
         fields = set(SplitParams.__dataclass_fields__) - {"seam_options"}
         self.assertEqual({name for name, *_ in props.PARAMS}, fields)
         values = dict(clearance=0.25, joint_type="dovetail", joint_width=12.0, joint_depth=6.0,
-                      neck_ratio=0.4, dovetail_angle=10.0, placement="manual", joint_count=3,
+                      neck_width=3.2, dovetail_angle=10.0, placement="manual", joint_count=3,
                       joint_pitch=55.0, joint_margin=7.0, flip="right", min_joint_height=2.5,
                       min_wall=1.5, min_piece_volume=3.0, max_part_size="200x180",
                       sample_step=0.5)

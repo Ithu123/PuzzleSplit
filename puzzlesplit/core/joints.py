@@ -13,16 +13,25 @@ import Part
 from FreeCAD import Vector
 
 
-def jigsaw_profile(width, depth, neck_ratio):
-    """Round knob on a neck. Returns ``(a, items)``.
+def neck_length(width, depth, neck_width):
+    """Length of the straight neck of a jigsaw knob (ADR-0022); ``<= 0``: the head circle
+    meets the seam line itself (short knob)."""
+    r = width / 2.0
+    n_half = neck_width / 2.0
+    return depth - r - math.sqrt(max(r * r - n_half * n_half, 0.0))
+
+
+def jigsaw_profile(width, depth, neck_width):
+    """Round knob on a neck (ADR-0022). Returns ``(a, items)``.
 
     ``items`` is a list of ``("line", p0, p1)`` and ``("arc", p0, p_mid, p1)`` with ``(u, v)``
-    tuples. The head is a circle of diameter ``width`` whose top touches ``v = depth``.
+    tuples. The head is a circle of diameter ``width`` whose top touches ``v = depth`` and
+    which passes through the top corners of a neck ``neck_width`` wide.
     """
     r = width / 2.0
     cy = depth - r
-    n_half = neck_ratio * width / 2.0
-    v_neck = cy - math.sqrt(r * r - n_half * n_half)
+    n_half = neck_width / 2.0
+    v_neck = neck_length(width, depth, neck_width)
     top = (0.0, cy + r)
     if v_neck > 1e-6:
         a = n_half
@@ -50,7 +59,7 @@ def dovetail_profile(width, depth, angle_deg):
 def profile_for(params):
     """Profile for ``params.joint_type``, or ``None`` for plain butt seams."""
     if params.joint_type == "jigsaw":
-        return jigsaw_profile(params.joint_width, params.joint_depth, params.neck_ratio)
+        return jigsaw_profile(params.joint_width, params.joint_depth, params.neck_width)
     if params.joint_type == "dovetail":
         return dovetail_profile(params.joint_width, params.joint_depth, params.dovetail_angle)
     return None

@@ -238,6 +238,7 @@ class Split:
 
     def onDocumentRestored(self, obj):
         self._setup(obj)   # adds properties introduced by later versions
+        props.upgrade(obj)
 
     def execute(self, obj):
         if obj.Base is None:
@@ -376,6 +377,7 @@ def make_split(base, seams, doc=None, name="PuzzleSplit", **parameters):
             raise TypeError("give either joint or joint_type, not both")
         values["joint_type"] = values.pop("joint")
     seam_options = values.pop("seam_options", None) or {}
+    props.check_renamed(values)
     unknown = sorted(set(values) - {field for field, *_ in props.PARAMS})
     if unknown:
         raise TypeError(f"unknown split parameter(s): {', '.join(unknown)}")
