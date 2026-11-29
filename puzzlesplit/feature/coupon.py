@@ -15,6 +15,7 @@ from puzzlesplit.core.params import SplitParams
 
 from . import hooks
 from . import properties as props
+from .split import split_of
 
 JOINT_FIELDS = ("joint_type", "joint_width", "joint_depth", "neck_ratio", "dovetail_angle")
 JOINT_TYPES = ("Jigsaw", "Dovetail")
@@ -85,8 +86,8 @@ def make_coupon(doc=None, name="Coupon", like=None, clearances=None, thickness=N
                 engrave=True, **joint):
     """Create a parametric clearance coupon (FR-60).
 
-    like        a split (or coupon) to copy the joint type and size from
-    clearances  list of clearances in mm, one pair each (default 0.05 to 0.30 in 0.05 steps)
+    like        a split, one of its pieces, or a coupon to copy the joint type and size from
+    clearances  list of clearances in mm, one pair each (default 0.00 to 0.30 in 0.05 steps)
     thickness   plate height in mm (default 3)
     engrave     engrave the clearance value on both halves of each pair
     joint       joint fields of ``SplitParams``: ``joint_type`` (or ``joint``),
@@ -101,6 +102,10 @@ def make_coupon(doc=None, name="Coupon", like=None, clearances=None, thickness=N
     unknown = sorted(set(joint) - set(JOINT_FIELDS))
     if unknown:
         raise TypeError(f"unknown coupon parameter(s): {', '.join(unknown)}")
+    if like is not None and not is_coupon(like):
+        like = split_of(like)
+        if like is None:
+            raise ValueError("like must be a split, a piece of a split, or a coupon")
     doc = doc or App.ActiveDocument or App.newDocument()
     obj = doc.addObject("Part::FeaturePython", name)
     Coupon(obj)

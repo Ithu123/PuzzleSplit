@@ -126,6 +126,72 @@ def test_view_providers():
     App.closeDocument(doc.Name)
 
 
+def _strip_gui(path, out):
+    """A copy of ``path`` without GuiDocument.xml: what FreeCADCmd would have saved."""
+    import zipfile
+
+    with zipfile.ZipFile(path) as src, zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as dst:
+        for item in src.infolist():
+            if item.filename != "GuiDocument.xml":
+                dst.writestr(item, src.read(item.filename))
+
+
+def test_headless_file():
+    """ADR-0019: a file saved without the GUI gets its view providers when it is opened."""
+    from puzzlesplit import make_coupon, make_split
+    from puzzlesplit.gui import viewproviders as vp
+
+    doc = App.newDocument("SmokeHeadless")
+    box, sketch = plate(doc)
+    make_split(box, [sketch], placement="even")
+    make_coupon(doc, clearances=[0.2], engrave=False)
+    doc.recompute()
+    path = os.path.join(ROOT, "build", "gui_smoke_gui.FCStd")
+    bare = os.path.join(ROOT, "build", "gui_smoke_headless.FCStd")
+    doc.saveAs(path)
+    App.closeDocument(doc.Name)
+    _strip_gui(path, bare)
+    doc = App.openDocument(bare)
+    split = doc.getObject("PuzzleSplit")
+    coupon = doc.getObject("Coupon")
+    ok = (isinstance(split.ViewObject.Proxy, vp.ViewProviderSplit)
+          and all(isinstance(p.ViewObject.Proxy, vp.ViewProviderPiece) for p in split.Pieces)
+          and isinstance(coupon.ViewObject.Proxy, vp.ViewProviderCoupon))
+    check("view providers for a file saved headless", ok,
+          [type(getattr(o.ViewObject, "Proxy", None)).__name__ for o in doc.Objects])
+    kids = [o.Name for o in split.ViewObject.Proxy.claimChildren()] if ok else []
+    check("headless file: pieces nested", kids == [p.Name for p in split.Pieces], kids)
+    if ok:
+        Gui.ActiveDocument.setEdit(split.Name, 0)
+        panel = _panel(split)
+        check("headless file: double-click opens the panel", panel is not None
+              and Gui.Control.activeDialog())
+        if panel is not None:
+            panel.reject()
+    App.closeDocument(doc.Name)
+
+
+def test_notification():
+    """ADR-0019: warnings after a recompute are announced, also without the panel."""
+    from puzzlesplit import make_split
+    from puzzlesplit.gui import viewproviders as vp
+
+    doc = App.newDocument("SmokeNotify")
+    box, sketch = plate(doc)
+    split = make_split(box, [sketch], placement="even")
+    vp.last_notification = None
+    doc.recompute()
+    check("no notification without warnings", vp.last_notification is None,
+          vp.last_notification)
+    split.MaxPartSize = "50x50"
+    doc.recompute()
+    note = vp.last_notification
+    check("notification: short popup, full list in the report view", note is not None
+          and note[0] == split.Name and "3 warning" in note[1] and "\n" not in note[1]
+          and note[2].count("does not fit") == 3, note)
+    App.closeDocument(doc.Name)
+
+
 def _panel(split):
     return split.ViewObject.Proxy.panel
 
@@ -165,6 +231,20 @@ def test_split_command_and_panel():
           and list(split.SeamOptions) == ["0: manual 40 (100, 190, 0)"],
           split.Clearance, list(split.SeamOptions))
     check("apply recomputes", not stale(doc) and len(split.Pieces) == 3, stale(doc))
+
+    # an impossible value: nothing is written, the panel says why at the top
+    panel.widgets["Clearance"].setValue(3.0)
+    refused = panel.apply() is False
+    check("bad value is not applied", refused and abs(split.Clearance.Value - 0.3) < 1e-9
+          and not stale(doc), split.Clearance)
+    check("bad value is shown and marked", panel.error.isVisible() is not None
+          and not panel.error.isHidden() and "Clearance" in panel.error.text()
+          and panel.marked is panel.widgets["Clearance"], panel.error.text())
+    check("bad value keeps the panel open", panel.accept() is False
+          and Gui.Control.activeDialog())
+    panel.widgets["Clearance"].setValue(0.3)
+    panel.apply()
+    check("good value clears the message", panel.error.isHidden() and panel.marked is None)
 
     panel.table.item(1, 3).setText("40 foo")
     check("bad positions keep the panel open", panel.accept() is False
@@ -208,13 +288,27 @@ def test_split_command_and_panel():
 
 
 def test_coupon_command():
+    from puzzlesplit import make_split
     from puzzlesplit.gui import viewproviders as vp
 
     doc = App.newDocument("SmokeCoupon")
+    Gui.Selection.clearSelection()
     Gui.runCommand("PuzzleSplit_Coupon")
     coupon = next((o for o in doc.Objects if o.Name.startswith("Coupon")), None)
-    check("coupon command", coupon is not None and len(coupon.Shape.Solids) == 12
+    check("coupon command", coupon is not None and len(coupon.Shape.Solids) == 14
           and isinstance(coupon.ViewObject.Proxy, vp.ViewProviderCoupon) and not stale(doc))
+
+    box, sketch = plate(doc)
+    split = make_split(box, [sketch], joint="dovetail", joint_width=10, joint_depth=6)
+    doc.recompute()
+    before = {o.Name for o in doc.Objects}
+    Gui.Selection.clearSelection()
+    Gui.Selection.addSelection(split.Pieces[1])   # what a click in the 3D view selects
+    Gui.runCommand("PuzzleSplit_Coupon")
+    new = [o for o in doc.Objects if o.Name not in before and o.Name.startswith("Coupon")]
+    check("coupon takes the joint of a selected piece", len(new) == 1
+          and new[0].JointType == "Dovetail" and abs(new[0].JointWidth.Value - 10) < 1e-9,
+          [(o.Name, o.JointType) for o in new])
     App.closeDocument(doc.Name)
 
 
@@ -236,7 +330,8 @@ def _dismiss_message_boxes():
 try:
     _timer = _dismiss_message_boxes()
     for test in (test_workbench, test_pieces_follow_split, test_view_providers,
-                 test_split_command_and_panel, test_coupon_command):
+                 test_headless_file, test_notification, test_split_command_and_panel,
+                 test_coupon_command):
         try:
             test()
         except Exception:

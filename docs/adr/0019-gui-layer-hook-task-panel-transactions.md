@@ -1,6 +1,6 @@
 # ADR-0019: GUI layer: view providers through a hook, task panel in one transaction
 
-- Status: Proposed (command names and panel scope chosen by the owner on 2026-11-20)
+- Status: Accepted (2026-11-29; command names and panel scope chosen by the owner on 2026-11-20)
 - Date: 2026-11-20
 - Deciders: Claude (proposal), Paul Baier (command names, panel scope)
 - Related: SPEC FR-22, FR-23, FR-43, FR-60, NFR-03, NFR-07, Q5; ADR-0006, ADR-0017, ADR-0018
@@ -28,7 +28,12 @@ Measured in FreeCAD 1.1.4 (offscreen GUI, 2026-11-20):
    object. `puzzlesplit/gui/viewproviders.py` registers its `attach` there when it is imported;
    `InitGui.py` imports it at startup, so objects made from the Python console get their view
    providers too. A failing callback is reported and never stops a recompute. Documents saved
-   without the GUI get the view providers when they are opened (document observer).
+   without the GUI get the view providers when they are opened: a document observer attaches
+   them on `slotActivateDocument`, which FreeCAD sends after all objects of an opened document
+   are restored. (FreeCAD 1.1.4 never calls `slotFinishRestoreDocument` on Python observers;
+   the first version relied on it and the owner's test found the blue default icons.)
+   FreeCAD does not call `attach` when a proxy is set on an existing view provider, so the
+   view providers call it themselves.
 2. **View providers.** The split nests its pieces in the tree (`claimChildren`) and opens the
    task panel on double-click. A piece with warnings is drawn in a warning colour and gets a
    warning icon (FR-43); the colour it had before comes back when the warnings are gone, unless
@@ -39,11 +44,27 @@ Measured in FreeCAD 1.1.4 (offscreen GUI, 2026-11-20):
    in the property editor and no panel is open. Without warnings, nothing is shown. Only piece
    warnings colour pieces; seam and joint warnings have no colour, so without the
    notification they would be invisible outside the panel.
+   Implementation: the feature layer calls `hooks.recomputed(split)` at the end of every
+   successful `execute`; the GUI writes one short line to the notification area
+   (`Console.PrintUserWarning`: split label, number of warnings, where to read them) and the
+   full list with the warning codes to the report view (`Console.PrintWarning`). The popup
+   disappears after a few seconds and user warnings do not appear in the report view, so the
+   first version (the whole list in the popup only) could not be read again (owner,
+   2026-11-29). While the
+   split's panel is open, the panel lists the warnings and no notification is shown; *OK*
+   shows one if warnings are left.
 3. **One transaction per panel.** Editing opens a transaction *Edit split*; the Split command
    opens *Create split* before creating the split. *Apply* writes the panel and recomputes;
    *OK* applies, commits and closes; *Cancel* aborts the transaction, then closes, and for a new
    split restores the inputs' visibility. Bad input in the panel (e.g. unreadable positions)
    keeps it open with a message.
+   **Checked before writing (owner's test, 2026-11-29):** *Apply* and *OK* first check all
+   values like the split would (`SplitParams.validated`, which names the field at fault in
+   `ParamError.field`). A bad value (e.g. a clearance of 3 mm for an 8 mm joint) writes
+   nothing; a red message at the top of the panel says why and the field is marked. Before,
+   the recompute failed, the pieces kept the last good result and only a red line at the
+   bottom of the panel told so. If a recompute still fails (e.g. a geometry error), the same
+   message appears and *OK* keeps the panel open; *Cancel* goes back.
 4. **Panel content (owner's choice: "basic").** All parameters of SPEC §7, grouped like the
    property editor; `SeamOptions` as a table with one row per seam (placement, knob side,
    positions as text); the result: piece count, error or warnings. Clicking a warning selects

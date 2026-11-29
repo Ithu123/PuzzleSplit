@@ -3,7 +3,8 @@
 
 The feature layer cannot import this module (ADR-0006). It announces new objects through
 ``puzzlesplit.feature.hooks``; ``install()`` registers ``attach`` there. Objects of documents
-saved without the GUI get their view providers when the document is opened.
+saved without the GUI get their view providers when the document is opened. After a split
+recomputed with warnings, the user is told in the notification area.
 
 The class and module names are stored in saved documents: do not rename them.
 """
@@ -27,6 +28,9 @@ class _ViewProvider:
 
     def __init__(self, vobj):
         vobj.Proxy = self
+        # FreeCAD calls attach() only while it sets up a new view provider, not when the
+        # proxy is set later (documents saved headless, ADR-0019). attach() is idempotent.
+        self.attach(vobj)
 
     def attach(self, vobj):
         self.ViewObject = vobj
@@ -152,17 +156,24 @@ def attach(obj):
         if test(obj):
             if not isinstance(getattr(vobj, "Proxy", None), cls):
                 cls(vobj)
+                try:
+                    vobj.signalChangeIcon()   # the tree may show the default icon so far
+                except Exception:   # noqa: BLE001 - only cosmetic
+                    pass
             return
 
 
 class _Restore:
-    """Documents saved headless have no view providers for our objects: add them on open."""
+    """Documents saved headless have no view providers for our objects: add them on open.
 
-    def slotFinishRestoreDocument(self, doc):
-        from PySide import QtCore
+    FreeCAD 1.1.4 offers Python observers no "restore finished" slot (measured 2026-11-29:
+    ``slotFinishRestoreDocument`` is never called). Opening a document ends with
+    ``slotActivateDocument``, after all objects are restored, so we check then. ``attach``
+    does nothing for objects that already have their view provider, so later activations
+    (switching tabs) cost one pass over the objects."""
 
-        name = doc.Name
-        QtCore.QTimer.singleShot(0, lambda: _attach_all(name))
+    def slotActivateDocument(self, doc):
+        _attach_all(doc.Name)
 
 
 def _attach_all(doc_name):
@@ -174,16 +185,58 @@ def _attach_all(doc_name):
             attach(obj)
 
 
+# --- warnings notification (ADR-0019) -------------------------------------------------------
+
+last_notification = None   # (split name, popup text, report text) of the last one, for tests
+
+
+def notify_warnings(split, force=False):
+    """Tell the user when ``split`` has warnings: one short line in FreeCAD's notification
+    area (its popup disappears after a few seconds) and the full list in the report view,
+    where it stays.
+
+    Skipped while the split's task panel is open (the panel lists them), unless ``force``.
+    Returns ``(popup text, report text)``, or ``None`` when nothing was shown.
+    """
+    global last_notification
+    from puzzlesplit.core import SplitWarning
+
+    warnings = list(getattr(split, "Warnings", []) or [])
+    proxy = getattr(getattr(split, "ViewObject", None), "Proxy", None)
+    if not warnings or (not force and getattr(proxy, "panel", None) is not None):
+        return None
+    tr = App.Qt.translate
+    popup = tr("PuzzleSplit", "{}: {} warning(s). The list is in the report view (View ▸ "
+               "Panels ▸ Report view); double-click the split to see them in its panel.") \
+        .format(split.Label, len(warnings))
+    lines = []
+    for text in warnings:
+        w = SplitWarning.parse(text)
+        lines.append(f"  {w.message or text}" + (f"  [{w.code}]" if w.code else ""))
+    report = tr("PuzzleSplit", "PuzzleSplit: {} has {} warning(s):").format(
+        split.Label, len(warnings)) + "\n" + "\n".join(lines) + "\n"
+    App.Console.PrintWarning(report)                         # report view: stays there
+    App.Console.PrintUserWarning("PuzzleSplit", popup + "\n")   # notification area: short
+    last_notification = (split.Name, popup, report)
+    return popup, report
+
+
+def _recomputed(split):
+    if App.GuiUp and is_split(split):
+        notify_warnings(split)
+
+
 _RESTORE = _Restore()
 _installed = False
 
 
 def install():
-    """Register ``attach`` with the feature layer. Safe to call more than once."""
+    """Register with the feature layer. Safe to call more than once."""
     global _installed
     if _installed:
         return
     hooks.on_created(attach)
+    hooks.on_recomputed(_recomputed)
     App.addDocumentObserver(_RESTORE)
     _installed = True
 

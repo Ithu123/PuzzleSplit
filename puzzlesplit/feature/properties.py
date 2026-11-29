@@ -89,11 +89,20 @@ def set_params(obj, **values):
         _set(obj, name, props[name], value)
 
 
+PROPERTY_OF = {name: prop for name, prop, *_ in PARAMS}   # SplitParams field -> property
+
+
 def params_from(obj):
     """``SplitParams`` from the properties of ``obj``, without per-seam settings."""
+    return params_from_values({prop: getattr(obj, prop) for _name, prop, *_ in PARAMS})
+
+
+def params_from_values(values_by_property):
+    """``SplitParams`` from ``{property name: value}`` (e.g. the fields of a task panel), not
+    validated. Values may be quantities or plain numbers."""
     values = {}
     for name, prop, *_ in PARAMS:
-        value = getattr(obj, prop)
+        value = values_by_property[prop]
         value = getattr(value, "Value", value)    # Quantity -> float in mm, mm³ or degrees
         if name in ENUMS:
             value = value.lower()

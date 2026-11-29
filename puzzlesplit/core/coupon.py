@@ -17,13 +17,13 @@ from . import digits
 from .params import SplitParams
 from .split import split_shape
 
-DEFAULT_CLEARANCES = (0.05, 0.10, 0.15, 0.20, 0.25, 0.30)
+DEFAULT_CLEARANCES = (0.0, 0.05, 0.10, 0.15, 0.20, 0.25, 0.30)   # 0: the joint as drawn
 TEXT_HEIGHT = 4.0      # mm, glyph height of the engraved value
 STROKE = 0.8           # mm, two lines of a 0.4 mm nozzle
 ENGRAVE_DEPTH = 0.4    # mm
 EDGE = 2.0             # mm, free border around text and joint
 SPACING = 5.0          # mm between pairs and between the halves of a pair
-PER_ROW = 3            # pairs per row
+PER_ROW = 4            # pairs per row
 
 
 @dataclass(frozen=True)

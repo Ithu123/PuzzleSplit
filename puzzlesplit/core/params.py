@@ -10,6 +10,15 @@ PLACEMENTS = ("auto", "even", "manual")
 FLIP_MODES = ("alternate", "left", "right")
 
 
+class ParamError(ValueError):
+    """A parameter value that cannot be used. ``field`` names the ``SplitParams`` field at
+    fault (``None`` if no single field is), so a GUI can point at it."""
+
+    def __init__(self, message, field=None):
+        super().__init__(message)
+        self.field = field
+
+
 @dataclass(frozen=True)
 class SeamOptions:
     """Per-seam overrides (FR-22, FR-23). ``None`` means: use the value from ``SplitParams``.
@@ -67,37 +76,53 @@ class SplitParams:
         return (opt.placement or self.placement, opt.flip or self.flip, tuple(opt.positions))
 
     def validated(self):
-        """Return self if all values are usable, else raise ValueError with a clear message."""
-        def need(cond, msg):
+        """Return self if all values are usable, else raise ``ParamError`` (a ValueError) with
+        a clear message and the field at fault."""
+        def need(cond, msg, field=None):
             if not cond:
-                raise ValueError(msg)
+                raise ParamError(msg, field)
 
-        need(self.joint_type in JOINT_TYPES, f"joint_type must be one of {JOINT_TYPES}")
-        need(self.placement in PLACEMENTS, f"placement must be one of {PLACEMENTS}")
-        need(self.flip in FLIP_MODES, f"flip must be one of {FLIP_MODES}")
-        need(self.clearance >= 0, "clearance must be >= 0")
-        need(self.joint_width > 0 and self.joint_depth > 0, "joint size must be > 0")
-        need(self.clearance < self.joint_width / 4, "clearance is too large for the joint size")
-        need(self.joint_count >= 0, "joint_count must be >= 0")
-        need(self.joint_pitch > 0, "joint_pitch must be > 0")
-        need(self.joint_margin >= 0, "joint_margin must be >= 0")
-        need(self.min_joint_height >= 0, "min_joint_height must be >= 0")
-        need(self.min_wall >= 0, "min_wall must be >= 0")
-        need(self.min_piece_volume >= 0, "min_piece_volume must be >= 0")
-        need(self.sample_step > 0, "sample_step must be > 0")
-        self.part_size()
+        need(self.joint_type in JOINT_TYPES, f"joint_type must be one of {JOINT_TYPES}",
+             "joint_type")
+        need(self.placement in PLACEMENTS, f"placement must be one of {PLACEMENTS}", "placement")
+        need(self.flip in FLIP_MODES, f"flip must be one of {FLIP_MODES}", "flip")
+        need(self.clearance >= 0, "clearance must be >= 0", "clearance")
+        need(self.joint_width > 0, "joint_width must be > 0", "joint_width")
+        need(self.joint_depth > 0, "joint_depth must be > 0", "joint_depth")
+        need(self.clearance < self.joint_width / 4,
+             f"clearance {self.clearance:g} mm is too large for the joint width "
+             f"{self.joint_width:g} mm: it must stay below a quarter of it "
+             f"({self.joint_width / 4:g} mm)", "clearance")
+        need(self.joint_count >= 0, "joint_count must be >= 0", "joint_count")
+        need(self.joint_pitch > 0, "joint_pitch must be > 0", "joint_pitch")
+        need(self.joint_margin >= 0, "joint_margin must be >= 0", "joint_margin")
+        need(self.min_joint_height >= 0, "min_joint_height must be >= 0", "min_joint_height")
+        need(self.min_wall >= 0, "min_wall must be >= 0", "min_wall")
+        need(self.min_piece_volume >= 0, "min_piece_volume must be >= 0", "min_piece_volume")
+        need(self.sample_step > 0, "sample_step must be > 0", "sample_step")
+        try:
+            self.part_size()
+        except ValueError as exc:
+            raise ParamError(str(exc), "max_part_size") from None
         for key, opt in self.seam_options.items():
-            need(isinstance(key, int) and key >= 0, "seam_options keys must be seam indices")
-            need(isinstance(opt, SeamOptions), "seam_options values must be SeamOptions")
+            need(isinstance(key, int) and key >= 0, "seam_options keys must be seam indices",
+                 "seam_options")
+            need(isinstance(opt, SeamOptions), "seam_options values must be SeamOptions",
+                 "seam_options")
             need(opt.placement in (None,) + PLACEMENTS,
-                 f"seam {key}: placement must be one of {PLACEMENTS}")
-            need(opt.flip in (None,) + FLIP_MODES, f"seam {key}: flip must be one of {FLIP_MODES}")
+                 f"seam {key}: placement must be one of {PLACEMENTS}", "seam_options")
+            need(opt.flip in (None,) + FLIP_MODES,
+                 f"seam {key}: flip must be one of {FLIP_MODES}", "seam_options")
         if self.joint_type == "jigsaw":
-            need(0 < self.neck_ratio < 1, "neck_ratio must be between 0 and 1")
+            need(0 < self.neck_ratio < 1, "neck_ratio must be between 0 and 1", "neck_ratio")
             need(self.joint_depth > self.joint_width / 2,
-                 "jigsaw: joint_depth must exceed half the joint_width, otherwise it cannot lock")
+                 f"jigsaw: joint_depth ({self.joint_depth:g} mm) must exceed half "
+                 f"the joint_width (> {self.joint_width / 2:g} mm), otherwise it cannot lock",
+                 "joint_depth")
         if self.joint_type == "dovetail":
-            need(0 < self.dovetail_angle < 45, "dovetail_angle must be between 0 and 45 degrees")
+            need(0 < self.dovetail_angle < 45, "dovetail_angle must be between 0 and 45 degrees",
+                 "dovetail_angle")
             base = self.joint_width / 2 - self.joint_depth * math.tan(math.radians(self.dovetail_angle))
-            need(base > 0, "dovetail: too deep for its width and angle (the base would vanish)")
+            need(base > 0, "dovetail: too deep for its width and angle (the base would vanish)",
+                 "joint_depth")
         return self

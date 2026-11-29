@@ -9,7 +9,7 @@ import Part
 from FreeCAD import Vector as V
 
 from m2_helpers import line, polyline, split
-from puzzlesplit.core import SplitWarning, seam_outlines
+from puzzlesplit.core import ParamError, SplitParams, SplitWarning, seam_outlines
 from puzzlesplit.core.params import SeamOptions
 from puzzlesplit.feature import hooks, inputs_from_selection, make_coupon, make_split
 from puzzlesplit.feature import properties as props
@@ -43,6 +43,54 @@ class TestHook(DocCase):
         finally:
             hooks.remove(boom)
         self.assertEqual(len(s.Pieces), 2)
+
+
+class TestRecomputedHook(DocCase):
+    def test_adr0019_recomputed_hook_sees_the_warnings(self):
+        seen = []
+        callback = hooks.on_recomputed(lambda obj: seen.append((obj.Name, len(obj.Warnings))))
+        try:
+            s = self.split(150)
+            s.MaxPartSize = "100x100"
+            self.recompute()
+        finally:
+            hooks.remove(callback)
+        self.assertEqual(seen[0], (s.Name, 0))
+        self.assertEqual(seen[-1][0], s.Name)
+        self.assertGreater(seen[-1][1], 0)
+
+
+class TestParamErrors(unittest.TestCase):
+    """The task panel marks the field at fault (ADR-0019 decision 3)."""
+
+    def test_fr50_validation_names_the_field_at_fault(self):
+        cases = ((dict(clearance=3.0), "clearance"), (dict(clearance=-1), "clearance"),
+                 (dict(joint_width=0), "joint_width"), (dict(joint_depth=3.0), "joint_depth"),
+                 (dict(neck_ratio=1.5), "neck_ratio"), (dict(max_part_size="big"),
+                                                       "max_part_size"),
+                 (dict(joint_type="dovetail", dovetail_angle=50), "dovetail_angle"),
+                 (dict(sample_step=0), "sample_step"))
+        for kw, field in cases:
+            with self.subTest(kw=kw):
+                with self.assertRaises(ParamError) as ctx:
+                    SplitParams(**kw).validated()
+                self.assertEqual(ctx.exception.field, field)
+                self.assertIsInstance(ctx.exception, ValueError)   # old callers keep working
+        with self.assertRaises(ParamError) as ctx:
+            SplitParams(clearance=3.0).validated()
+        self.assertIn("2 mm", str(ctx.exception))   # says how far it may go
+        self.assertEqual(props.PROPERTY_OF["clearance"], "Clearance")
+
+    def test_fr50_params_from_panel_values(self):
+        values = {prop: 0 for _n, prop, *_ in props.PARAMS}
+        values.update(Clearance=0.2, JointType="Dovetail", JointPlacement="Even",
+                      FlipSide="Left", MaxPartSize=" 200x200 ", JointWidth=10.0,
+                      JointDepth=6.0, JointNeckRatio=0.5, DovetailAngle=15.0, JointPitch=40.0,
+                      SampleStep=1.0)
+        p = props.params_from_values(values)
+        self.assertEqual((p.joint_type, p.placement, p.flip), ("dovetail", "even", "left"))
+        self.assertEqual(p.part_size(), (200.0, 200.0))
+        p.validated()
 
 
 class TestSeamOutlines(unittest.TestCase):
@@ -115,6 +163,11 @@ class TestSeamTable(unittest.TestCase):
         self.assertEqual(props.seam_line(2, "manual", "right", "50 120"), "2: manual right 50 120")
         self.assertEqual(props.seam_line(1, None, "left"), "1: left")
         self.assertEqual(props.seam_line(0, None, None, "(1,2,0) 30"), "0: (1, 2, 0) 30")
+
+    def test_fr22_positions_may_be_separated_by_commas(self):
+        self.assertEqual(props.seam_line(0, "manual", None, "60, 200"), "0: manual 60 200")
+        self.assertEqual(props.seam_line(0, None, None, "60,200; (1, 2, 0)"),
+                         "0: 60 200 (1, 2, 0)")
 
     def test_fr22_bad_positions_are_refused(self):
         for text in ("40 foo", "manual 40", "(1, 2)"):

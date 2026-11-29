@@ -1,6 +1,6 @@
 # ADR-0020: Clearance coupon as a parametric object made by the split itself
 
-- Status: Proposed (object type and optional engraving chosen by the owner on 2026-11-20)
+- Status: Accepted (2026-11-29; object type and optional engraving chosen by the owner on 2026-11-20)
 - Date: 2026-11-20
 - Deciders: Claude (proposal), Paul Baier (parametric object, engraving optional, own digits)
 - Related: SPEC FR-60, §7, §8; ADR-0005, ADR-0006, ADR-0010, ADR-0012
@@ -18,14 +18,18 @@ font licences in the repo).
    joint, split by `core.split_shape` (*Even*, one joint, knob to the left). The coupon tests
    exactly the joints a real split makes, including the clearance code.
 2. **Layout.** Pairs of about 22 × 34 mm (for the default 8 mm joint): the male half below the
-   seam, the female half moved away by the joint depth plus 5 mm, so the knob is free. Three
-   pairs per row, the first row at the top. Everything lies on z = 0, ready to print. The
+   seam, the female half moved away by the joint depth plus 5 mm, so the knob is free. Four
+   pairs per row (three until 2026-11-29), the first row at the top. Everything lies on z = 0, ready to print. The
    command puts the coupon to the right of the visible model.
 3. **Parametric object (owner's choice).** `PuzzleSplit::Coupon` (FeaturePython) with
    `JointType` (Jigsaw / Dovetail), `JointWidth`, `JointDepth`, `JointNeckRatio`,
-   `DovetailAngle`, `Clearances` (default 0.05 to 0.30 in 0.05 steps), `Thickness` (default
-   3 mm) and `Engrave`. Its shape is a compound of all halves. `make_coupon(doc, like=split)`
-   copies the joint of a split; the command does this when a split is selected.
+   `DovetailAngle`, `Clearances` (default 0.00 to 0.30 in 0.05 steps: seven pairs; 0.00 added
+   on the owner's wish on 2026-11-29), `Thickness` (default 3 mm) and `Engrave`. Its shape is a
+   compound of all halves. `make_coupon(doc, like=split)` copies the joint of a split, or of
+   the split a given piece belongs to; the command does this when a split or one of its pieces
+   is selected (a click in the 3D view selects a piece, not the split: the owner's first GUI
+   test got the default joint that way). The command reports the joint it used in the report
+   view.
 4. **Engraving optional (owner's choice), on by default.** The value (`0.15`, always two
    decimals) is engraved 0.4 mm deep on top of both halves, 4 mm high, 0.8 mm strokes.
 5. **Own stroke digits (owner's choice).** `core/digits.py` has `0`–`9`, `.` and `-` as
@@ -42,7 +46,7 @@ font licences in the repo).
   8.7 s per coupon. Merging strokes in 2D brought the coupon down to 2.6 s.
 
 ## Consequences
-- A coupon with the defaults recomputes in about 2.6 s (1.3 s without engraving).
+- A coupon with the defaults recomputes in about 3 s (about 1.5 s without engraving).
 - Only clearances whose text uses the stroke digits can be engraved; the font has no letters.
 - The pair size follows `JointWidth`, `JointDepth` and the default `JointMargin` and
   `MinWall`; the coupon has no own properties for those.

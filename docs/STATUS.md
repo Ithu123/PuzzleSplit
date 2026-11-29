@@ -3,7 +3,8 @@
 > Update this file at the **end of every working session** (see `AGENTS.md`). Keep it short:
 > it describes the present, not history. History is in git and the session log below.
 
-**Current milestone:** M4 — GUI (code done; owner's first checklist pass found fixes). M3 is done.
+**Current milestone:** M4 — GUI, done except the owner's re-test of §5 (notification).
+Next: M4.5 (ADR-0022, accepted).
 **Last updated:** 2026-11-29
 
 ## Blockers
@@ -18,14 +19,8 @@ to push while any unchecked `BLOCKER(push)` line exists. Tick the box (`[x]`) to
 
 - GitHub owner/organisation for the repository URL (`package.xml` holds the placeholder
   `OWNER`). Needed by M6.
-- ADR-0019 (GUI: view providers through a hook, task panel in one transaction) and ADR-0020
-  (coupon as a parametric object) are *Proposed*. The owner chose the options in them on
-  2026-11-20 (command names, basic panel, parametric coupon, optional engraving with own
-  digits); please accept or correct.
-- Jigsaw parameters (M4.5): the owner prefers *neck width* (mm) and *neck length* over
-  `JointNeckRatio` and `JointDepth`, with a sketch of the joint in the panel. Claude writes the
-  ADR and the SPEC §7 change for the owner to accept.
-- Complete [`testing-gui.md`](testing-gui.md) (M4 DoD).
+- Re-test [`testing-gui.md`](testing-gui.md) §5 (notification: short popup, full list in
+  the report view).
 
 ## Decided 2026-11-29 (not implemented yet)
 
@@ -34,7 +29,6 @@ to push while any unchecked `BLOCKER(push)` line exists. Tick the box (`[x]`) to
   toolbar), sketch attached to the plane of the largest planar face, solid transparent while
   editing (the Sketcher's section view showed only the underside in the owner's test).
   ADR-0004, SPEC v0.5 (§3, FR-08) and the ROADMAP are updated.
-- Warnings notification: whenever a recompute leaves warnings (ADR-0019 decision 2).
 
 ## Done before M3 (details in git history)
 
@@ -73,23 +67,41 @@ to push while any unchecked `BLOCKER(push)` line exists. Tick the box (`[x]`) to
   reopen, coupon): OK.
 - `examples/gui_test_document.py` builds `build/gui_test_document.FCStd` for the checklist.
 
+## M4 fixes after the owner's first checklist pass (2026-11-29)
+
+- Files saved without the GUI: FreeCAD 1.1.4 never calls `slotFinishRestoreDocument` on
+  Python observers (measured). View providers are now attached on `slotActivateDocument`;
+  `attach` is called by the view providers themselves (FreeCAD does not when a proxy is set
+  late). Tree nesting checked offscreen.
+- Coupon command accepts a piece as "its split" (`feature.split_of`); reports the joint used.
+- Task panel checks all values before writing (`ParamError.field` in the core); bad values:
+  red message at the top, field marked, nothing written, *OK* stays open. Same message when a
+  recompute fails.
+- Warnings notification (ADR-0019): `hooks.recomputed` → `Console.PrintUserWarning`, not
+  while the split's panel is open, once more on *OK*.
+- Default coupon: 0.00 … 0.30 (7 pairs, 4 per row); clearance 0 checked (valid, exact).
+- Notification after the owner's second pass: the popup vanished too fast and user warnings
+  never reach the report view. Now a one-line popup plus the full list as a normal warning in
+  the report view.
+  SPEC v0.6 (FR-60).
+- Checklist rewritten (§3 bad values, §4 "Default (…)", §5 notification, §6, §7 property
+  view, §8 instructions) with answers to the owner's questions.
+- Owner's second checklist pass: everything ticked, §8 done. §3 "Clearance 3 mm applied" was
+  correct (the owner's `CdPage` split has a 13.5 mm joint, limit 3.375 mm). The owner's own
+  CD page still has the 2 mm rib (the widened ribs exist only in the `CdPage` fixture).
+- ADR-0019, ADR-0020 and ADR-0022 (M4.5, option 2: reach stays, neck width in mm) accepted by the owner (2026-11-29) after an outside
+  review (open points kept as risks below).
+
 ## Next steps
 
-1. Fix the findings of the owner's first checklist pass (commit 224b3c7, testing-gui.md):
-   - files saved without the GUI get no view providers (§6, ADR-0019 observer does not work);
-   - *Clearance coupon* ignores the selected split's joint (probably a piece was selected:
-     accept a piece as "its split");
-   - an invalid parameter (e.g. clearance 3 mm) only shows a red line in *Result*; make it
-     obvious or limit the input;
-   - rewrite checklist §4 "Default (…)" (it passed; wording unclear) and §8 (instructions
-     unclear); explain where the property view is;
-   - wish: a 0.00 clearance pair in the default coupon (check clearance 0 first).
-2. Then: warnings notification (ADR-0019), M4.5 jigsaw neck parameters (ADR; before
-   M5 because M5 calibrates them), M5 prints, then the seam grid sketch (ADR-0021).
-   Owner: finish the checklist.
-2. M5: print a coupon, calibrate the defaults (SPEC §7), print the reference projects, log in
-   `docs/prints/`.
-3. Later (not in M4): pick manual joint positions in the 3D view; a task panel for the coupon.
+1. Owner: re-test §5 of the checklist.
+2. M4.5 (ADR-0022): `JointNeckWidth` replaces `JointNeckRatio` with an exact upgrade of old
+   files, panel joint sketch, SPEC §7 change.
+3. M5: print a coupon, calibrate the defaults (SPEC §7), print the reference projects, log in
+   `docs/prints/`. Then the seam grid sketch (ADR-0021).
+4. Later (not in M4): pick manual joint positions in the 3D view; a task panel for the coupon;
+   live preview in the panel (today the pieces update on *Apply*). Owner's wish
+   2026-11-29: double-click on a coupon opens a panel with its joint options.
 
 ## Known risks
 
@@ -110,7 +122,9 @@ to push while any unchecked `BLOCKER(push)` line exists. Tick the box (`[x]`) to
   (`tests/test_m4_gui_support.py` checks the existing ones).
 - The seam overlay, colours and icons are only checked by eye (testing-gui.md); the smoke test
   only checks the logic.
-- A default coupon recomputes in ≈ 2.6 s (engraving ≈ 0.1 s per half).
+- A default coupon (7 pairs) recomputes in ≈ 3 s (engraving ≈ 0.1 s per half).
+- View providers for headless files rely on `slotActivateDocument` coming after the restore
+  (measured in FreeCAD 1.1.4; the GUI smoke test checks it). Re-check on new FreeCAD versions.
 - Recomputing only the split (`split.recompute()`, "Recompute object" in the GUI) leaves
   surplus pieces in the document until the next document recompute; the document observer
   only runs on `slotRecomputedDocument`.
@@ -123,6 +137,13 @@ to push while any unchecked `BLOCKER(push)` line exists. Tick the box (`[x]`) to
   cases, but detailed parts with long seams may exceed 5 s. Next levers if needed: fewer rows
   (sample the footprint borders first), or one boolean with all rows of a seam.
 - 1 mm plates: joints only work in ribs/frames. The design guidance must be clear (ADR-0007).
+- From the ADR review (2026-11-29): the coupon lays every seam along X; printers differ in X
+  and Y, so M5 may want one pair turned by 90°. Set the coupon `Thickness` to the real
+  material height of the joints when calibrating. Persistent, accepted warnings (e.g.
+  `butt-section`) notify on every recompute; an "acknowledge" option may be needed. Corner
+  radius at the neck (FR-20) and a narrow-neck printability warning: after M5 (ADR-0022).
+- With reach = head diameter (the default jigsaw) the neck is only 0.5 mm long; M5 shows
+  whether the default shape needs more reach.
 
 ## Session log
 
@@ -141,3 +162,4 @@ to push while any unchecked `BLOCKER(push)` line exists. Tick the box (`[x]`) to
 | 2026-11-20 | Claude Opus 5.5 | M4: owner chose names/panel/coupon options; commands, view providers via hook, task panel with seam table and overlay, warning colours, parametric coupon with optional stroke-digit engraving; ADR-0019/0020 proposed, SPEC v0.4, testing-gui.md; 163 tests green, GUI smoke OK. |
 | 2026-11-29 | Claude Opus 5.5 | M4 committed (0ca7f70) and the owner's checklist results separately (224b3c7). Answered the owner's questions (neck ratio, warnings, grid); ADR-0021 proposed (seam grid as an editable sketch). |
 | 2026-11-29 | Claude Opus 5.5 | ADR-0021 accepted (seam grid sketch, FR-08, after M5; sketch on the plate plane, transparent solid instead of section view after the owner's test); ADR-0019 gets the warnings notification. No code changes; next: M4 checklist fixes. |
+| 2026-11-29 | Claude Opus 5.5 | M4 checklist fixes: view providers for headless files (`slotActivateDocument`), coupon from a selected piece, panel checks values before writing (`ParamError`), warnings notification, 0.00 coupon pair (SPEC v0.6); checklist rewritten with answers; ADR-0022 proposed (M4.5 jigsaw neck parameters); 169 tests green, GUI smoke OK. |

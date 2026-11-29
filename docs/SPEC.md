@@ -1,6 +1,6 @@
 # PuzzleSplit — Specification
 
-Status: **Draft v0.5** · Last updated: 2026-11-29 · Owner: Paul Baier
+Status: **Draft v0.6** · Last updated: 2026-11-29 · Owner: Paul Baier
 
 This document defines **what** PuzzleSplit does. **Why** a decision was made lives in
 [`adr/`](adr/README.md). **Where we are** lives in [`STATUS.md`](STATUS.md). **What comes next**
@@ -218,7 +218,8 @@ joint gets at most one joint warning: the first that applies, in the order of th
 
 ### 5.6 Test coupon
 - **FR-60 MUST** Provide a command and a script function that create coupon pieces for a chosen
-  joint type and parameters at a series of clearances (default 0.05 to 0.30 mm in 0.05 mm steps).
+  joint type and parameters at a series of clearances (default 0.00 to 0.30 mm in 0.05 mm steps;
+  0.00 is the joint exactly as drawn, owner's wish 2026-11-29).
   Optionally (on by default), each pair carries its clearance value, engraved on both halves
   ([ADR-0020](adr/0020-coupon-as-parametric-object.md)).
 

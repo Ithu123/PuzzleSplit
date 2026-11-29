@@ -15,7 +15,7 @@ from paths import build_dir
 from puzzlesplit.core import SplitParams
 from puzzlesplit.core import coupon as cp
 from puzzlesplit.core import digits
-from puzzlesplit.feature import is_coupon, make_coupon, make_split
+from puzzlesplit.feature import is_coupon, make_coupon, make_split, split_of
 
 
 def params(**kw):
@@ -65,6 +65,17 @@ class TestCouponCore(unittest.TestCase):
                 self.assertAlmostEqual(pair.male.BoundBox.YMax, p.joint.joint_depth, delta=0.2)
                 self.assertGreater(pair.female.BoundBox.YMin, 0.0)
 
+    def test_fr60_zero_clearance_pair_mates_exactly(self):
+        for joint in ("jigsaw", "dovetail"):
+            with self.subTest(joint=joint):
+                pair = cp.make_pair(params(joint=SplitParams(joint_type=joint), engrave=True),
+                                    0.0)
+                for half in (pair.male, pair.female):
+                    self.assertTrue(half.isValid())
+                    self.assertEqual(len(half.Solids), 1)
+                self.assertAlmostEqual(pair.male.common(pair.female).Volume, 0.0, places=4)
+                self.assertAlmostEqual(pair.male.distToShape(pair.female)[0], 0.0, places=4)
+
     def test_fr60_engraving_is_on_top_of_both_halves_and_optional(self):
         plain = cp.make_pair(params(engrave=False), 0.15)
         engraved = cp.make_pair(params(engrave=True), 0.15)
@@ -81,7 +92,8 @@ class TestCouponCore(unittest.TestCase):
 
     def test_fr60_default_coupon_layout(self):
         pairs = cp.make_coupon(params(engrave=False))
-        self.assertEqual([p.clearance for p in pairs], [0.05, 0.10, 0.15, 0.20, 0.25, 0.30])
+        self.assertEqual([p.clearance for p in pairs],
+                         [0.0, 0.05, 0.10, 0.15, 0.20, 0.25, 0.30])
         shapes = [s for p in pairs for s in (p.male, p.female)]
         for s in shapes:
             self.assertAlmostEqual(s.BoundBox.ZMin, 0.0, places=6)
@@ -129,7 +141,7 @@ class TestCouponFeature(unittest.TestCase):
         self.recompute()
         self.assertEqual(list(coupon.Clearances), list(cp.DEFAULT_CLEARANCES))
         self.assertTrue(coupon.Engrave)
-        self.assertEqual(len(coupon.Shape.Solids), 12)
+        self.assertEqual(len(coupon.Shape.Solids), 14)
         self.assertTrue(all(s.isValid() for s in coupon.Shape.Solids))
 
     def test_fr60_coupon_copies_the_joint_of_a_split(self):
@@ -141,6 +153,20 @@ class TestCouponFeature(unittest.TestCase):
         self.assertEqual(coupon.JointType, "Dovetail")
         self.assertAlmostEqual(coupon.JointWidth.Value, 10.0)
         self.assertAlmostEqual(coupon.JointDepth.Value, 6.0)
+
+    def test_fr60_coupon_takes_the_joint_of_a_selected_piece(self):
+        box = self.doc.addObject("Part::Box", "Plate")
+        sketch = self.doc.addObject("Sketcher::SketchObject", "Seams")
+        sketch.addGeometry(Part.LineSegment(V(5, -1, 0), V(5, 11, 0)), False)
+        split = make_split(box, [sketch], joint="dovetail", joint_width=9)
+        self.recompute()
+        self.assertIs(split_of(split.Pieces[1]), split)
+        self.assertIsNone(split_of(box))
+        coupon = make_coupon(self.doc, like=split.Pieces[1], clearances=[0.2], engrave=False)
+        self.assertEqual(coupon.JointType, "Dovetail")
+        self.assertAlmostEqual(coupon.JointWidth.Value, 9.0)
+        with self.assertRaises(ValueError):
+            make_coupon(self.doc, like=box)
 
     def test_fr60_make_coupon_rejects_bad_input_without_leftovers(self):
         before = len(self.doc.Objects)

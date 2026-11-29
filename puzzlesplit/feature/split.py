@@ -36,6 +36,15 @@ def _same(a, b):
     return a is not None and b is not None and a.Document == b.Document and a.Name == b.Name
 
 
+def split_of(obj):
+    """The split ``obj`` is, or belongs to (a piece), or ``None``."""
+    if is_split(obj):
+        return obj
+    if is_piece(obj) and obj.Split is not None and is_split(obj.Split):
+        return obj.Split
+    return None
+
+
 def piece_label(split, index):
     return f"{split.Label}_{index + 1:02d}"
 
@@ -250,6 +259,7 @@ class Split:
         if anchors != dict(obj.SeamAnchors):
             obj.SeamAnchors = anchors
         self._sync_pieces(obj, len(result.pieces), warnings)
+        hooks.recomputed(obj)
 
     @staticmethod
     def _sync_pieces(obj, count, warnings):

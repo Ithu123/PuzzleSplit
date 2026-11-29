@@ -42,8 +42,8 @@ re-litigating it.
 | [0016](0016-joint-sides-at-junctions-and-closed-seams.md) | Joint sides on closed seams and at junctions (Q3) | Accepted |
 | [0017](0017-pieces-as-own-objects-owned-by-the-split.md) | Pieces are own objects, owned and kept in sync by the split (Q2) | Accepted |
 | [0018](0018-per-seam-settings-as-text-with-anchors.md) | Per-seam settings as text lines that follow their seam | Accepted |
-| [0019](0019-gui-layer-hook-task-panel-transactions.md) | GUI layer: view providers through a hook, task panel in one transaction | Proposed |
-| [0020](0020-coupon-as-parametric-object.md) | Clearance coupon as a parametric object made by the split itself | Proposed |
+| [0019](0019-gui-layer-hook-task-panel-transactions.md) | GUI layer: view providers through a hook, task panel in one transaction | Accepted |
+| [0020](0020-coupon-as-parametric-object.md) | Clearance coupon as a parametric object made by the split itself | Accepted |
 | [0021](0021-seam-grid-suggestion-sketch.md) | Suggest a seam grid as an editable sketch | Accepted |
 
 ## Template

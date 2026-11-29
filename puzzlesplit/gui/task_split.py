@@ -6,11 +6,13 @@ recomputes and keeps the panel open; *OK* recomputes and closes; *Cancel* undoes
 done since the panel opened (for a new split: the split itself).
 """
 
+from dataclasses import replace
+
 import FreeCAD as App
 import FreeCADGui as Gui
 from PySide import QtCore, QtGui, QtWidgets
 
-from puzzlesplit.core import SplitWarning
+from puzzlesplit.core import ParamError, SplitWarning
 from puzzlesplit.feature import properties as props
 from puzzlesplit.feature import seam_outlines_of
 
@@ -64,6 +66,9 @@ RANGES = {
     "MinPieceVolume": (0.0, 1e6, 1.0, 1, " mm³"),
 }
 LENGTH = (0.0, 1e4, 0.5, 2, " mm")
+ERROR_STYLE = "background-color: #f5b7b1; color: #000000;"
+BANNER_STYLE = ("background-color: #c0392b; color: #ffffff; padding: 6px; "
+                "border-radius: 3px; font-weight: bold;")
 
 
 def tr(text):
@@ -93,6 +98,12 @@ class SplitTaskPanel:
         self.outlines = []
         self.overlay = SeamOverlay()
         boxes = {g: self._box(tr(GROUPS[g])) for g in GROUPS}
+        self.error = QtWidgets.QLabel()   # bad input or a failed split: shown at the top
+        self.error.setWordWrap(True)
+        self.error.setStyleSheet(BANNER_STYLE)
+        self.error.setVisible(False)
+        boxes["Split"].layout().addRow(self.error)
+        self.marked = None                # the widget marked as the cause of the error
         self._inputs(boxes["Split"])
         for _name, prop, ptype, group, tip in props.PARAMS:
             self._field(boxes[group], prop, ptype, tip)
@@ -163,7 +174,7 @@ class SplitTaskPanel:
                                      tr("Positions")])
         t.horizontalHeaderItem(3).setToolTip(tr(
             "Manual placement: joint centres, in mm along the seam from its start, or points "
-            "(x, y, z). Example: 40 120 (10, 25, 0)"))
+            "(x, y, z), separated by spaces or commas. Example: 40, 120, (10, 25, 0)"))
         t.verticalHeader().setVisible(False)
         t.horizontalHeader().setStretchLastSection(True)
         t.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectRows)
@@ -250,8 +261,10 @@ class SplitTaskPanel:
         obj = self.split
         self.warning_list.clear()
         if "Invalid" in obj.State or "Error" in obj.State:
-            self.status.setText(tr("The split failed: {}").format(obj.getStatusString()))
+            text = tr("The split failed: {}").format(obj.getStatusString())
+            self.status.setText(text)
             self.status.setStyleSheet("color: #c0392b;")
+            self._show_error(text + "\n" + tr("The pieces show the last good result."))
         else:
             self.status.setText(tr("{} pieces, {} warnings").format(len(obj.Pieces),
                                                                    len(obj.Warnings)))
@@ -286,27 +299,74 @@ class SplitTaskPanel:
                 lines.append(line)
         return lines + self.extra_lines
 
-    def apply(self):
-        """Write the panel to the split and recompute. False if the panel has bad input."""
-        try:
-            lines = self._table_lines()
-            props.parse_seam_options(lines)
-        except ValueError as exc:
-            self.status.setText(str(exc))
-            self.status.setStyleSheet("color: #c0392b;")
-            return False
-        obj = self.split
+    def _panel_values(self):
+        """``{property: value}`` as entered in the panel."""
+        values = {}
         for prop, w in self.widgets.items():
             if isinstance(w, QtWidgets.QComboBox):
-                value = w.currentData()
-                changed = value != getattr(obj, prop)
+                values[prop] = w.currentData()
             elif isinstance(w, QtWidgets.QLineEdit):
-                value = w.text().strip()
-                changed = value != getattr(obj, prop)
+                values[prop] = w.text().strip()
             else:
-                value = w.value()
-                old = getattr(obj, prop)
+                values[prop] = w.value()
+        return values
+
+    def _show_error(self, text, prop=None):
+        """Show ``text`` at the top of the panel and mark the field of ``prop``."""
+        self._clear_error()
+        self.error.setText(text)
+        self.error.setVisible(True)
+        widget = self.table if prop == "SeamOptions" else self.widgets.get(prop)
+        if widget is not None:
+            widget.setStyleSheet(ERROR_STYLE)
+            widget.setFocus()
+            self.marked = widget
+
+    def _clear_error(self):
+        self.error.setVisible(False)
+        self.error.setText("")
+        if self.marked is not None:
+            self.marked.setStyleSheet("")
+            self.marked = None
+
+    def check(self):
+        """Check the panel's values without writing them. Returns ``(lines, None)`` or
+        ``(None, (message, property))``."""
+        try:
+            lines = self._table_lines()
+            seam_lines = props.parse_seam_options(lines)
+        except ValueError as exc:
+            return None, (str(exc), "SeamOptions")
+        params = props.params_from_values(self._panel_values())
+        try:
+            replace(params, seam_options={ln.seam: ln.options for ln in seam_lines}).validated()
+        except ParamError as exc:
+            prop = "SeamOptions" if exc.field == "seam_options" else \
+                props.PROPERTY_OF.get(exc.field)
+            label = tr(LABELS.get(prop, "")) if prop in LABELS else ""
+            return None, ((f"{label}: " if label else "") + str(exc), prop)
+        except ValueError as exc:
+            return None, (str(exc), None)
+        return lines, None
+
+    def apply(self):
+        """Write the panel to the split and recompute. False if the panel has bad input;
+        then nothing is written, the panel says what is wrong and marks the field."""
+        lines, problem = self.check()
+        if problem is not None:
+            message, prop = problem
+            self._show_error(tr("Not applied: {}").format(message), prop)
+            self.status.setText(tr("Not applied, see the message at the top."))
+            self.status.setStyleSheet("color: #c0392b;")
+            return False
+        self._clear_error()
+        obj = self.split
+        for prop, value in self._panel_values().items():
+            old = getattr(obj, prop)
+            if isinstance(value, float):
                 changed = abs(value - getattr(old, "Value", old)) > 1e-9
+            else:
+                changed = value != old
             if changed:
                 setattr(obj, prop, value)
         if lines != list(obj.SeamOptions):
@@ -344,8 +404,14 @@ class SplitTaskPanel:
     def accept(self):
         if not self.apply():
             return False
+        failed = "Invalid" in self.split.State or "Error" in self.split.State
+        if failed:
+            return False   # the banner says why; Cancel goes back
         self.doc.commitTransaction()
         self._close()
+        from .viewproviders import notify_warnings
+
+        notify_warnings(self.split, force=True)   # panel closed: a reminder of what is left
         return True
 
     def reject(self):

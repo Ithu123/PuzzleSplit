@@ -4,7 +4,7 @@
 import FreeCAD as App
 import FreeCADGui as Gui
 
-from puzzlesplit.feature import inputs_from_selection, is_split, make_coupon, make_split
+from puzzlesplit.feature import inputs_from_selection, make_coupon, make_split, split_of
 
 from . import viewproviders
 from .resources import icon_path
@@ -76,8 +76,8 @@ class CouponCommand:
             "ToolTip": QT_TRANSLATE_NOOP(
                 "PuzzleSplit_Coupon",
                 "Create small test pieces that join with one joint at several clearances.\n"
-                "Print them to find the clearance that fits your printer. With a split "
-                "selected, the coupon uses that split's joint."),
+                "Print them to find the clearance that fits your printer. With a split or one "
+                "of its pieces selected, the coupon uses that split's joint."),
         }
 
     def IsActive(self):
@@ -85,8 +85,9 @@ class CouponCommand:
 
     def Activated(self):
         doc = App.ActiveDocument
-        like = next((s.Object for s in Gui.Selection.getSelectionEx() if is_split(s.Object)),
-                    None)
+        # a click in the 3D view selects a piece, not the split: take the piece's split
+        like = next((split_of(s.Object) for s in Gui.Selection.getSelectionEx()
+                     if split_of(s.Object) is not None), None)
         doc.openTransaction("Create coupon")
         try:
             coupon = make_coupon(doc, like=like)
@@ -97,6 +98,10 @@ class CouponCommand:
             _message(translate("PuzzleSplit", "Clearance coupon"), str(exc))
             return
         doc.commitTransaction()
+        source = like.Label if like is not None else translate("PuzzleSplit", "the defaults")
+        App.Console.PrintMessage(translate(
+            "PuzzleSplit", "Clearance coupon: {} joint {:g} mm wide, {:g} mm deep, from {}.\n")
+            .format(coupon.JointType, coupon.JointWidth.Value, coupon.JointDepth.Value, source))
         Gui.Selection.clearSelection()
         Gui.Selection.addSelection(coupon)
         Gui.SendMsgToActiveView("ViewFit")
