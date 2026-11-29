@@ -45,7 +45,7 @@ re-litigating it.
 | [0019](0019-gui-layer-hook-task-panel-transactions.md) | GUI layer: view providers through a hook, task panel in one transaction | Accepted |
 | [0020](0020-coupon-as-parametric-object.md) | Clearance coupon as a parametric object made by the split itself | Accepted |
 | [0021](0021-seam-grid-suggestion-sketch.md) | Suggest a seam grid as an editable sketch | Accepted |
-| [0022](0022-jigsaw-neck-parameters.md) | Jigsaw joint by head diameter, reach and neck width in mm | Accepted |
+| [0022](0022-jigsaw-neck-parameters.md) | Jigsaw joint by head diameter, reach and neck width in mm | Accepted (validation extended by 0023) |
 | [0023](0023-joint-must-lock-after-clearance.md) | A joint must still lock after the clearance | Accepted |
 
 ## Template

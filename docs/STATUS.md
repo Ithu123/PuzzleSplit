@@ -55,8 +55,8 @@ No ADR is *Proposed*; 0001–0023 are all decided.
 - ADR-0023 (SPEC v0.8): a joint must still lock after the clearance. `core.joints.undercut`
   (exact for the straight pull, jigsaw with/without neck and dovetail); `validated()` refuses
   undercut ≤ 0 with the field to change; the panel caption says "Locks by … mm per side".
-  The owner's `build/gui_test_document.FCStd` was checked read-only: its one split (dovetail)
-  locks by 4.2 mm, nothing is refused.
+  The owner's `build/gui_test_document.FCStd` was checked read-only on 2026-11-29: nothing in
+  it was refused.
 - 182 tests green, GUI smoke test OK (43 checks).
 
 ## Owner's findings worth remembering
@@ -66,8 +66,9 @@ No ADR is *Proposed*; 0001–0023 are all decided.
   20 mm ribs exist only in the `CdPage` test fixture. A rib that holds joints must be
   2 × (`JointDepth` + `MinWall`) wide.
 - On the `CdPage` fixture the default joints look too large for the ribs (input for M5).
-- The owner's saved `build/gui_test_document.FCStd` contains their own splits (e.g. a 13.5 mm
-  joint on `CdPage`); do not overwrite it without asking. Rebuild into another file if needed.
+- The owner's saved `build/gui_test_document.FCStd` contains their own work, which changes;
+  do not overwrite it without asking, and do not describe its content here. Rebuild into
+  another file if needed.
 
 ## Next steps
 

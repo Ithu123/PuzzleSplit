@@ -4,7 +4,8 @@
 - Date: 2026-11-29
 - Deciders: Paul Baier (reach stays the main parameter; neck width in mm; a sketch in the
   panel), Claude (proposal)
-- Related: SPEC FR-20, §7; ROADMAP M4.5; ADR-0007, ADR-0019, ADR-0020
+- Related: SPEC FR-20, §7; ROADMAP M4.5; ADR-0007, ADR-0019, ADR-0020; ADR-0023 (adds a
+  lock check to decision 3)
 
 ## Context
 The jigsaw knob is a circle (diameter `JointWidth`) on a straight neck. Besides the width, two

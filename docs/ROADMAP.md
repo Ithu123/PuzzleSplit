@@ -46,6 +46,9 @@ met and `STATUS.md` has been updated. Requirement IDs refer to [`SPEC.md`](SPEC.
   reach (`JointDepth`) stays; a sketch of the joint with the derived neck length in the task
   panel ([ADR-0022](adr/0022-jigsaw-neck-parameters.md), accepted; SPEC v0.7).
   Done 2026-11-29 (owner checked the sketch).
+- Follow-up from the M4/M4.5 review: a joint must still lock after the clearance
+  ([ADR-0023](adr/0023-joint-must-lock-after-clearance.md), accepted; SPEC v0.8).
+  Done 2026-11-29 (owner checked the panel).
   Must come before M5, because M5 calibrates these parameters.
 - **DoD:** tests for the new profile; the owner confirms the panel sketch.
 
