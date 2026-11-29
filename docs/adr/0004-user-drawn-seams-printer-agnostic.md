@@ -1,6 +1,7 @@
 # ADR-0004: User-drawn seams, printer-agnostic
 
-- Status: Accepted
+- Status: Accepted ("no automatic grid" amended by ADR-0021: a grid may be suggested as an
+  editable sketch)
 - Date: 2026-11-14
 - Deciders: Paul Baier
 - Related: SPEC FR-02..05, FR-42

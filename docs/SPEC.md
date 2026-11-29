@@ -1,6 +1,6 @@
 # PuzzleSplit — Specification
 
-Status: **Draft v0.4** · Last updated: 2026-11-20 · Owner: Paul Baier
+Status: **Draft v0.5** · Last updated: 2026-11-29 · Owner: Paul Baier
 
 This document defines **what** PuzzleSplit does. **Why** a decision was made lives in
 [`adr/`](adr/README.md). **Where we are** lives in [`STATUS.md`](STATUS.md). **What comes next**
@@ -60,7 +60,7 @@ seams the user draws. Each piece prints on its own and the pieces fit back toget
 | Printer profiles, bed presets, auto-arranging on build plates | Printer-agnostic; the slicer arranges. |
 | Export (STL/3MF/STEP) | FreeCAD already exports selected objects ([ADR-0009](adr/0009-output-objects-no-export.md)). |
 | Automatic seam routing | Research-level problem; the user draws seams. |
-| Automatic grid layout from a max size | Decided against; the user draws seams. A max size is only checked. |
+| Automatic seams inside the split (e.g. a grid from a max size) | The seams must follow the design (ribs, letters); the user draws them. A max size is only checked. A grid may be *suggested* as an editable sketch (FR-08, [ADR-0021](adr/0021-seam-grid-suggestion-sketch.md)). |
 
 ## 4. Glossary
 
@@ -111,6 +111,12 @@ seams the user draws. Each piece prints on its own and the pieces fit back toget
 - **FR-06 MUST** Work with any orientation of the plate plane (not just XY).
 - **FR-07 MUST** If no large planar face of the base solid is parallel to the seam sketch
   plane, emit a warning and compute anyway. Cuts always run perpendicular to the sketch.
+- **FR-08 SHOULD** Provide a command that creates a seam sketch with an even grid of straight
+  lines for a selected solid, from a bed size, so that every cell plus room for knobs fits
+  the bed. The sketch is an ordinary sketch the user edits before splitting; it is attached
+  to the plane of the solid's largest planar face, its lines carry distance constraints, and
+  the solid is shown transparent while it is edited (switchable, on by default)
+  ([ADR-0021](adr/0021-seam-grid-suggestion-sketch.md)).
 
 ### 5.2 Splitting
 - **FR-10 MUST** Produce one piece per region that intersects the base solid. Regions that

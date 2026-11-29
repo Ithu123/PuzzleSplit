@@ -40,6 +40,12 @@ met and `STATUS.md` has been updated. Requirement IDs refer to [`SPEC.md`](SPEC.
 - `docs/testing-gui.md` checklist.
 - **DoD:** the owner completes the GUI checklist on the reference projects.
 
+## M4.5 — Jigsaw shape before calibration
+- Jigsaw parameters the owner can read: neck width and neck length in mm instead of
+  `JointNeckRatio`/`JointDepth`; a sketch of the joint in the task panel (needs an ADR and a
+  SPEC §7 change). Must come before M5, because M5 calibrates these parameters.
+- **DoD:** tests for the new profile; the owner confirms the panel sketch.
+
 ## M5 — Acceptance prints (MVP)
 - Print a coupon and calibrate the defaults (SPEC §7). Print the CD page A4+ and the sign.
 - Log the prints in `docs/prints/`.
@@ -50,6 +56,10 @@ met and `STATUS.md` has been updated. Requirement IDs refer to [`SPEC.md`](SPEC.
   Addon Manager entry (FreeCAD/FreeCAD-addons index), GitHub Actions CI with a FreeCAD AppImage
   (ADR-0013).
 - **DoD:** installable through the Addon Manager from a clean FreeCAD 1.1.
+
+## After M5
+- Seam grid sketch (FR-08, [ADR-0021](adr/0021-seam-grid-suggestion-sketch.md)): core
+  geometry with headless tests, command with icon and dialog, GUI checklist entries.
 
 ## Later (SHOULD/COULD, unscheduled)
 Glue groove (FR-26) · exploded view (FR-53) · engraved piece IDs (FR-54) · butterfly key /

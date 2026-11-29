@@ -27,7 +27,7 @@ re-litigating it.
 | [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted |
 | [0002](0002-scope-plate-like-solids-only.md) | Scope: plate-like (2.5D) solids only | Accepted |
 | [0003](0003-input-brep-solids-only.md) | Input: BRep solids only, no meshes | Accepted |
-| [0004](0004-user-drawn-seams-printer-agnostic.md) | User-drawn seams, printer-agnostic | Accepted |
+| [0004](0004-user-drawn-seams-printer-agnostic.md) | User-drawn seams, printer-agnostic | Accepted (grid suggestion: amended by 0021) |
 | [0005](0005-geometry-via-shrunk-region-extrusion.md) | Geometry via shrunk 2D regions, extruded and intersected | Accepted |
 | [0006](0006-layered-architecture.md) | Layered architecture: core / feature / gui | Accepted |
 | [0007](0007-joint-placement-by-material-height.md) | Joint placement by local material height | Accepted |
@@ -44,6 +44,7 @@ re-litigating it.
 | [0018](0018-per-seam-settings-as-text-with-anchors.md) | Per-seam settings as text lines that follow their seam | Accepted |
 | [0019](0019-gui-layer-hook-task-panel-transactions.md) | GUI layer: view providers through a hook, task panel in one transaction | Proposed |
 | [0020](0020-coupon-as-parametric-object.md) | Clearance coupon as a parametric object made by the split itself | Proposed |
+| [0021](0021-seam-grid-suggestion-sketch.md) | Suggest a seam grid as an editable sketch | Accepted |
 
 ## Template
 

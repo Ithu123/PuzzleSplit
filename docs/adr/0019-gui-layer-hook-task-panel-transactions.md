@@ -34,6 +34,11 @@ Measured in FreeCAD 1.1.4 (offscreen GUI, 2026-11-20):
    warning icon (FR-43); the colour it had before comes back when the warnings are gone, unless
    the user picked another colour in between. Class and module names are stored in files: never
    rename them.
+   **Notification (owner, 2026-11-29):** whenever a recompute leaves a split with warnings,
+   a notification in FreeCAD's notification area lists them, also when the split was changed
+   in the property editor and no panel is open. Without warnings, nothing is shown. Only piece
+   warnings colour pieces; seam and joint warnings have no colour, so without the
+   notification they would be invisible outside the panel.
 3. **One transaction per panel.** Editing opens a transaction *Edit split*; the Split command
    opens *Create split* before creating the split. *Apply* writes the panel and recomputes;
    *OK* applies, commits and closes; *Cancel* aborts the transaction, then closes, and for a new

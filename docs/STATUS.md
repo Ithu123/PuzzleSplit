@@ -3,8 +3,8 @@
 > Update this file at the **end of every working session** (see `AGENTS.md`). Keep it short:
 > it describes the present, not history. History is in git and the session log below.
 
-**Current milestone:** M4 — GUI (code done, waiting for the owner's GUI checklist). M3 is done.
-**Last updated:** 2026-11-20
+**Current milestone:** M4 — GUI (code done; owner's first checklist pass found fixes). M3 is done.
+**Last updated:** 2026-11-29
 
 ## Blockers
 
@@ -22,7 +22,19 @@ to push while any unchecked `BLOCKER(push)` line exists. Tick the box (`[x]`) to
   (coupon as a parametric object) are *Proposed*. The owner chose the options in them on
   2026-11-20 (command names, basic panel, parametric coupon, optional engraving with own
   digits); please accept or correct.
+- Jigsaw parameters (M4.5): the owner prefers *neck width* (mm) and *neck length* over
+  `JointNeckRatio` and `JointDepth`, with a sketch of the joint in the panel. Claude writes the
+  ADR and the SPEC §7 change for the owner to accept.
 - Complete [`testing-gui.md`](testing-gui.md) (M4 DoD).
+
+## Decided 2026-11-29 (not implemented yet)
+
+- ADR-0021 **Accepted**: seam grid as an editable sketch (FR-08, after M5). Only the bed size as
+  input, axis-parallel lines with distance constraints, own command and icon (first in the
+  toolbar), sketch attached to the plane of the largest planar face, solid transparent while
+  editing (the Sketcher's section view showed only the underside in the owner's test).
+  ADR-0004, SPEC v0.5 (§3, FR-08) and the ROADMAP are updated.
+- Warnings notification: whenever a recompute leaves warnings (ADR-0019 decision 2).
 
 ## Done before M3 (details in git history)
 
@@ -63,8 +75,18 @@ to push while any unchecked `BLOCKER(push)` line exists. Tick the box (`[x]`) to
 
 ## Next steps
 
-1. Owner: work through [`testing-gui.md`](testing-gui.md) (M4 DoD), accept or correct
-   ADR-0019/0020. Fix what the checklist finds.
+1. Fix the findings of the owner's first checklist pass (commit 224b3c7, testing-gui.md):
+   - files saved without the GUI get no view providers (§6, ADR-0019 observer does not work);
+   - *Clearance coupon* ignores the selected split's joint (probably a piece was selected:
+     accept a piece as "its split");
+   - an invalid parameter (e.g. clearance 3 mm) only shows a red line in *Result*; make it
+     obvious or limit the input;
+   - rewrite checklist §4 "Default (…)" (it passed; wording unclear) and §8 (instructions
+     unclear); explain where the property view is;
+   - wish: a 0.00 clearance pair in the default coupon (check clearance 0 first).
+2. Then: warnings notification (ADR-0019), M4.5 jigsaw neck parameters (ADR; before
+   M5 because M5 calibrates them), M5 prints, then the seam grid sketch (ADR-0021).
+   Owner: finish the checklist.
 2. M5: print a coupon, calibrate the defaults (SPEC §7), print the reference projects, log in
    `docs/prints/`.
 3. Later (not in M4): pick manual joint positions in the 3D view; a task panel for the coupon.
@@ -117,3 +139,5 @@ to push while any unchecked `BLOCKER(push)` line exists. Tick the box (`[x]`) to
 | 2026-11-16 | Claude Opus 5.5 | Owner accepted ADR-0017/0018; M3 closed and committed. The owner tests the split in the GUI together with M4. |
 | 2026-11-16 | Claude Opus 5.5 | M3 review: 136 tests green, GUI smoke OK, undo of deleting a split OK. Two bugs reproduced (FR-14 order on closed seams, base in a moved `App::Part` or body) and fixed with tests; 139 tests green, GUI smoke OK. |
 | 2026-11-20 | Claude Opus 5.5 | M4: owner chose names/panel/coupon options; commands, view providers via hook, task panel with seam table and overlay, warning colours, parametric coupon with optional stroke-digit engraving; ADR-0019/0020 proposed, SPEC v0.4, testing-gui.md; 163 tests green, GUI smoke OK. |
+| 2026-11-29 | Claude Opus 5.5 | M4 committed (0ca7f70) and the owner's checklist results separately (224b3c7). Answered the owner's questions (neck ratio, warnings, grid); ADR-0021 proposed (seam grid as an editable sketch). |
+| 2026-11-29 | Claude Opus 5.5 | ADR-0021 accepted (seam grid sketch, FR-08, after M5; sketch on the plate plane, transparent solid instead of section view after the owner's test); ADR-0019 gets the warnings notification. No code changes; next: M4 checklist fixes. |
