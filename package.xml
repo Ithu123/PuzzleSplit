@@ -6,8 +6,7 @@
   <date>2026-11-14</date>
   <maintainer email="git@p-baier.de">Paul Baier</maintainer>
   <license file="LICENSE">MIT</license>
-  <!-- Repository URL not final: GitHub account/organisation still to be decided (ADR-0013). -->
-  <url type="repository" branch="main">https://github.com/OWNER/PuzzleSplit</url>
+  <url type="repository" branch="main">https://github.com/Ithu123/PuzzleSplit</url>
   <icon>puzzlesplit/gui/resources/icons/PuzzleSplit.svg</icon>
   <content>
     <workbench>

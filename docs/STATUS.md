@@ -5,7 +5,7 @@
 
 **Current milestone:** M5 — acceptance prints and calibration (ROADMAP). In progress: first
 coupon logged in [`prints/`](prints/README.md). M4 and M4.5 are done (GUI checklist 2026-11-29).
-**Last updated:** 2026-11-29
+**Last updated:** 2026-12-01
 
 ## Blockers
 
@@ -17,8 +17,7 @@ to push while any unchecked `BLOCKER(push)` line exists. Tick the box (`[x]`) to
 
 ## Waiting for the owner (non-blocking)
 
-- GitHub owner/organisation for the repository URL (`package.xml` holds the placeholder
-  `OWNER`). Needed by M6.
+- Nothing open.
 
 No ADR is *Proposed*; 0001–0024 are all decided.
 
@@ -61,6 +60,8 @@ No ADR is *Proposed*; 0001–0024 are all decided.
   properties, panel and tests; old files converted on restore (`properties.upgrade`),
   `joint_depth=` raises a TypeError naming `joint_reach`. GUI checklist §9 is open.
 - 186 tests green, GUI smoke test OK (43 checks).
+- Repository URL: `https://github.com/Ithu123/PuzzleSplit` in `package.xml` (2026-12-01;
+  was the placeholder `OWNER`, ADR-0012/0013).
 
 ## Owner's findings worth remembering
 
@@ -166,3 +167,4 @@ No ADR is *Proposed*; 0001–0024 are all decided.
 | 2026-11-29 | Claude Opus 5.5 | Review of M4/M4.5: joints that cannot lock after the clearance are accepted (short knob); ADR-0023 proposed and accepted by the owner (option B). Owner checked the two new GUI items. Clean-up: short-knob drawing shows the real opening (`core.joints.jigsaw_opening`), clearer neck message, double-click/overlay in the split's own document, `properties.set_param` public, smoke-test check fixed; 177 tests green, GUI smoke OK. |
 | 2026-11-29 | Claude Opus 5.5 | ADR-0023 implemented: `core.joints.undercut`, validation refuses joints that cannot lock after the clearance (field marked), lock in the panel caption; SPEC v0.8; owner's test document checked read-only (nothing refused); 182 tests green, GUI smoke OK (43 checks); owner checked the two new GUI items. |
 | 2026-11-29 | Claude Opus 5.5 | M5 started. Owner: coupons are made in the GUI like any user (no agent scripts). Print log format (`docs/prints/README.md`) and first entry: coupon 8/8/4, 1 mm, MK4S: > 0.10 mm too loose, at 0.00 the knob jams only at the 0.54 mm neck corners. Next print planned: coupons A/B/C at 3.5 mm, 0.00–0.10 in 0.02 steps. Coupon task panel moved from *later* to M5 (owner). ADR-0024 proposed and accepted (`JointDepth` → `JointReach`, owner's finding) and implemented (upgrade of old files, error for `joint_depth=`; SPEC v0.9; checklist §9). Owner's 3MF coupons A/B/C checked read-only before printing (dimensions and gaps exact), log entry started. 186 tests green, GUI smoke OK. |
+| 2026-12-01 | Claude Opus 5.5 | Committed and pushed M5 print log (87749e5) and ADR-0024 (50b0313). Repository URL in `package.xml` set to `github.com/Ithu123/PuzzleSplit` (owner). |
