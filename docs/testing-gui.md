@@ -201,12 +201,12 @@ and read *Result* (double-click the split to see the panel again).
 
 Restart FreeCAD first.
 
-- [ ] Open a document saved before 2026-11-29 that has a split or a coupon (e.g.
+- [x] Open a document saved before 2026-11-29 that has a split or a coupon (e.g.
       `build/gui_test_document.FCStd`, or the document your coupons A/B/C came from). Select the
       split or coupon: in the property view, tab *Data*, group *Joint*, the field is now called
       `JointReach` (no `JointDepth` any more) and has the value it had before (coupon B: 10 mm).
       The pieces look as before.
-- [ ] Double-click the split: the panel field *Reach* shows the same value.
+- [x] Double-click the split: the panel field *Reach* shows the same value.
 
 ## Notes
 
