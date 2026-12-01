@@ -240,17 +240,24 @@ def test_split_command_and_panel():
           split.Clearance, list(split.SeamOptions))
     check("apply recomputes", not stale(doc) and len(split.Pieces) == 3, stale(doc))
 
-    # the joint sketch follows the fields (ADR-0022)
+    # the joint sketch follows the fields (ADR-0022); the checks use the 8 mm head of that time
     sk = panel.sketch
+    stored = (split.JointWidth.Value, split.JointReach.Value, split.JointNeckWidth.Value)
     sk.grab()
-    check("joint sketch drawn", sk.points and "Neck" in sk.caption and sk.paint_error is None,
-          sk.caption, sk.paint_error)
+    check("joint sketch drawn", sk.points and "Neck" in sk.caption and sk.paint_error is None
+          and not sk.short_neck, sk.caption, sk.paint_error)
+    panel.widgets["JointWidth"].setValue(8.0)
+    panel.widgets["JointReach"].setValue(8.0)
+    panel.widgets["JointNeckWidth"].setValue(4.0)
+    sk.grab()
+    check("joint sketch warns about a short neck (ADR-0025)", sk.short_neck
+          and "Short neck" in sk.caption and sk.paint_error is None, sk.caption)
     panel.widgets["JointReach"].setValue(12.0)
     panel.widgets["JointNeckWidth"].setValue(2.5)
     sk.grab()
     check("joint sketch follows the fields", abs(sk.params.neck_width - 2.5) < 1e-9
-          and "long" in sk.caption and sk.paint_error is None
-          and abs(split.JointNeckWidth.Value - 4.0) < 1e-9, sk.caption, sk.paint_error)
+          and "long" in sk.caption and not sk.short_neck and sk.paint_error is None
+          and abs(split.JointNeckWidth.Value - stored[2]) < 1e-9, sk.caption, sk.paint_error)
     panel.widgets["JointReach"].setValue(7.0)
     panel.widgets["JointNeckWidth"].setValue(4.0)
     sk.grab()
@@ -275,8 +282,8 @@ def test_split_command_and_panel():
           and not panel.widgets["JointNeckWidth"].isEnabled() and sk.paint_error is None,
           sk.caption, sk.paint_error)
     panel.widgets["JointType"].setCurrentIndex(panel.widgets["JointType"].findData("Jigsaw"))
-    panel.widgets["JointReach"].setValue(8.0)
-    panel.widgets["JointNeckWidth"].setValue(4.0)
+    for prop, value in zip(("JointWidth", "JointReach", "JointNeckWidth"), stored):
+        panel.widgets[prop].setValue(value)
 
     # an impossible value: nothing is written, the panel says why at the top
     panel.widgets["Clearance"].setValue(3.0)

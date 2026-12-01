@@ -39,11 +39,11 @@ class SeamOptions:
 class SplitParams:
     """All parameters of one split. Lengths in mm, angles in degrees."""
 
-    clearance: float = 0.15        # gap between mating faces (FR-11)
+    clearance: float = 0.02        # gap between mating faces (FR-11); ADR-0025
     joint_type: str = "jigsaw"     # FR-20
-    joint_width: float = 8.0       # widest extent along the seam (jigsaw: head diameter)
+    joint_width: float = 6.0       # widest extent along the seam (jigsaw: head diameter)
     joint_reach: float = 8.0       # reach across the seam (ADR-0022)
-    neck_width: float = 4.0        # jigsaw: width of the neck (ADR-0022)
+    neck_width: float = 3.0        # jigsaw: width of the neck (ADR-0022, ADR-0025)
     dovetail_angle: float = 15.0   # dovetail: flank angle against the seam normal
     placement: str = "auto"        # FR-22
     joint_count: int = 0           # even: fixed count per seam; 0 = derive from joint_pitch

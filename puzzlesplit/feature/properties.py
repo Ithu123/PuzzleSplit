@@ -18,7 +18,8 @@ _LEN = "App::PropertyLength"
 # Part::Feature, so the placement mode is ``JointPlacement``.
 PARAMS = (
     ("clearance", "Clearance", _LEN, "Split",
-     "Gap between mating faces of neighbouring pieces"),
+     "Gap between mating faces of neighbouring pieces. Printers differ: find yours with a "
+     "clearance coupon"),
     ("max_part_size", "MaxPartSize", "App::PropertyString", "Split",
      "Optional print bed size, e.g. 250x210. Pieces that do not fit in any rotation are "
      "reported. Empty = no check"),

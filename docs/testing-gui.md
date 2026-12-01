@@ -208,6 +208,17 @@ Restart FreeCAD first.
       The pieces look as before.
 - [x] Double-click the split: the panel field *Reach* shows the same value.
 
+### Calibrated defaults and the short-neck hint (ADR-0025)
+
+- [ ] Create a new split (any solid and seam sketch): the panel shows *Clearance* 0.02 mm,
+      *Width* 6 mm, *Reach* 8 mm, *Neck width* 3 mm. The joint drawing says "Neck 3.0 mm wide,
+      2.4 mm long" in the normal text colour.
+- [ ] Set *Width* 8 and *Neck width* 4 (the old default): the text under the drawing turns
+      orange and ends with "Short neck (under 1.5 mm): may jam in print; use more reach or a
+      smaller head." Set *Reach* 10: the hint goes away. *Cancel*.
+- [ ] Splits saved before this change keep their values (open `build/gui_test_document.FCStd`
+      if it holds a split: *Clearance* and the joint are as before).
+
 ## Notes
 
 - "It is not clear what *neck ratio* does: put it to 0.1, nothing changed." → Done in

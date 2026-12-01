@@ -12,7 +12,10 @@ import fixtures
 from m2_helpers import GapAsserts, PieceAsserts, codes, line, mid_z, owner, polyline, split
 from puzzlesplit.core import SplitParams
 
-R_JUNCTION = 8 / 2 + 8 + 5  # joint_width / 2 + joint_reach + joint_margin (defaults)
+DEFAULT_CLEARANCE = SplitParams().clearance
+
+_D = SplitParams()
+R_JUNCTION = _D.joint_width / 2 + _D.joint_reach + _D.joint_margin   # junction exclusion
 
 
 def arc_seam():
@@ -32,7 +35,7 @@ class TestCurvedSeams(GapAsserts, PieceAsserts, unittest.TestCase):
         base = fixtures.plain_plate()
         r = split(base, seams, **kw)
         self.assertValidPieces(r, 2)
-        self.assertGap(*r.pieces, 0.15)
+        self.assertGap(*r.pieces, DEFAULT_CLEARANCE)
         self.assertAlmostEqual(r.pieces[0].common(r.pieces[1]).Volume, 0.0, places=6)
         self.assertGreater(len(r.joints), 0)
         self.assertEqual(codes(r), [])
@@ -110,7 +113,7 @@ class TestJunctions(PieceAsserts, unittest.TestCase):
     def test_fr05_x_junction(self):
         r = split(fixtures.plain_plate(), [line(150, -10, 150, 240), line(-10, 115, 310, 115)])
         self.assertValidPieces(r, 4)
-        self.assertGapsAtLeast(r, 0.15)
+        self.assertGapsAtLeast(r, DEFAULT_CLEARANCE)
         self.assertEqual(codes(r), [])
         cross = V(150, 115, 0)
         self.assertGreater(len(r.joints), 4)
@@ -120,7 +123,7 @@ class TestJunctions(PieceAsserts, unittest.TestCase):
     def test_fr05_t_junction_between_sketches(self):
         r = split(fixtures.plain_plate(), [line(150, -10, 150, 240), line(-10, 115, 150, 115)])
         self.assertValidPieces(r, 3)
-        self.assertGapsAtLeast(r, 0.15)
+        self.assertGapsAtLeast(r, DEFAULT_CLEARANCE)
         self.assertEqual(codes(r), [])
         for j in r.joints:
             self.assertGreater((j.center - V(150, 115, 0)).Length, R_JUNCTION - 1e-6)
@@ -154,13 +157,14 @@ class TestClosedSeams(PieceAsserts, unittest.TestCase):
         r = split(base, [self.circle()], joint_type="none")
         self.assertValidPieces(r, 2)
         island = min(r.pieces, key=lambda p: p.Volume)
-        self.assertAlmostEqual(island.Volume, math.pi * (50 - 0.075) ** 2 * 2, places=2)
-        self.assertGap(*r.pieces, 0.15)
+        self.assertAlmostEqual(island.Volume, math.pi * (50 - DEFAULT_CLEARANCE / 2) ** 2 * 2,
+                               places=2)
+        self.assertGap(*r.pieces, DEFAULT_CLEARANCE)
 
     def test_fr03_closed_seam_with_joints(self):
         r = split(fixtures.plain_plate(), [self.circle()])
         self.assertValidPieces(r, 2)
-        self.assertGap(*r.pieces, 0.15)
+        self.assertGap(*r.pieces, DEFAULT_CLEARANCE)
         self.assertGreaterEqual(len(r.joints), 4)
         self.assertEqual(codes(r), [])
 

@@ -38,4 +38,4 @@ Next print or code change, with links to ADRs / STATUS.
 | Date | Print | Main finding |
 |---|---|---|
 | 2026-11-29 | [Jigsaw coupon 8/8/4, 1 mm](2026-11-29-coupon-jigsaw-8-8-4.md) | Above 0.10 mm too loose; even at 0.00 the knob jams only at the neck corners, the head has play. |
-| 2026-11-29 | [Jigsaw coupons A/B/C, 3.5 mm](2026-11-29-coupons-jigsaw-abc.md) | Pending (printing). |
+| 2026-11-29 | [Jigsaw coupons A/B/C, 3.5 mm](2026-11-29-coupons-jigsaw-abc.md) | With a 2.5 mm neck the joint works, but the neck corners still stick most; best clearance 0.02 mm on the MK4S; 6/8/3 tolerates more than 8/10/4. |

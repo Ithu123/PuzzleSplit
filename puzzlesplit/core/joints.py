@@ -21,6 +21,17 @@ def neck_length(width, depth, neck_width):
     return depth - r - math.sqrt(max(r * r - n_half * n_half, 0.0))
 
 
+SHORT_NECK = 1.5   # mm; shorter necks jammed in the M5 coupon prints (ADR-0025)
+
+
+def short_neck(params):
+    """True for a jigsaw whose neck is shorter than ``SHORT_NECK`` or missing: its corners
+    at the seam line tend to jam in print (ADR-0025). False for other joint types."""
+    if params.joint_type != "jigsaw":
+        return False
+    return neck_length(params.joint_width, params.joint_reach, params.neck_width) < SHORT_NECK
+
+
 def has_neck(width, depth, neck_width):
     """True if the knob has a straight neck; False for a short knob, whose head circle meets
     the seam line itself, so that ``neck_width`` has no effect."""

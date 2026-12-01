@@ -7,6 +7,9 @@ import unittest
 
 import fixtures
 from m2_helpers import PieceAsserts, codes, line, split
+from puzzlesplit.core import SplitParams
+
+DEFAULT_CLEARANCE = SplitParams().clearance
 
 BED = "250x210"
 
@@ -28,7 +31,7 @@ class TestReferenceParts(PieceAsserts, unittest.TestCase):
         print(f"\n    CD page A4+: {len(r.pieces)} pieces, {len(r.joints)} joints, {dt:.2f} s",
               end="")
         self.assertValidPieces(r, 4)
-        self.assertGapsAtLeast(r, 0.15)
+        self.assertGapsAtLeast(r, DEFAULT_CLEARANCE)
         self.assertEqual(codes(r), [])
         self.assertGreaterEqual(len(r.joints), 8)
         for j in r.joints:   # every joint sits in a rib, none in the 1 mm plate
@@ -41,7 +44,7 @@ class TestReferenceParts(PieceAsserts, unittest.TestCase):
         r, dt = timed(lambda: split(self.sign, [fixtures.sign_seam()], max_part_size=BED))
         print(f"\n    sign: {len(r.pieces)} pieces, {len(r.joints)} joints, {dt:.2f} s", end="")
         self.assertValidPieces(r, 2)
-        self.assertGap(*r.pieces, 0.15)
+        self.assertGap(*r.pieces, DEFAULT_CLEARANCE)
         self.assertEqual(codes(r), [])
         self.assertEqual(len(r.joints), 2)
         f = fixtures.SIGN_FRAME

@@ -42,6 +42,9 @@ def caption(params):
     if u is not None:
         text += " " + _tr("Locks by {:.2f} mm per side at {:g} mm clearance.").format(
             u, params.clearance)
+    if joints.short_neck(params):
+        text += " " + _tr("Short neck (under {:g} mm): may jam in print; use more reach or a "
+                          "smaller head.").format(joints.SHORT_NECK)
     return text
 
 
@@ -67,12 +70,13 @@ class JointSketch(QtWidgets.QWidget):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setMinimumHeight(200)
+        self.setMinimumHeight(220)
         self.setSizePolicy(QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Fixed)
         self.params = None
         self.points = None
         self.message = ""
         self.caption = ""
+        self.short_neck = False   # the caption warns about a short neck (ADR-0025)
         self.paint_error = None   # Qt swallows errors in paintEvent; kept for tests
         self.neck_label = ""      # the neck dimension as last drawn; kept for tests
 
@@ -81,13 +85,16 @@ class JointSketch(QtWidgets.QWidget):
         try:
             self.points = profile_points(params)
             self.caption = caption(params)
+            self.short_neck = joints.short_neck(params)
             self.message = ""
         except Exception as exc:   # noqa: BLE001 - a drawing must never break the panel
             self.points, self.caption, self.message = None, "", str(exc)
+            self.short_neck = False
         self.update()
 
     def show_error(self, text):
         self.params, self.points, self.caption, self.message = None, None, "", text
+        self.short_neck = False
         self.update()
 
     # --- drawing ----------------------------------------------------------------------------
@@ -114,7 +121,9 @@ class JointSketch(QtWidgets.QWidget):
                              self.message or self.caption)
             return
         p = self.params
-        cap_h = 3 * text_h + 2          # the caption may wrap to three lines
+        wrap = QtCore.Qt.AlignCenter | QtCore.Qt.TextWordWrap
+        cap_h = max(2 * text_h, painter.fontMetrics().boundingRect(
+            QtCore.QRect(0, 0, rect.width(), 10 * text_h), wrap, self.caption).height()) + 2
         area = rect.adjusted(0, text_h, 0, -cap_h - 4)
         half = max(max(abs(u) for u, _v in self.points), p.joint_width / 2) + 4.0
         depth = max(v for _u, v in self.points)
@@ -170,9 +179,9 @@ class JointSketch(QtWidgets.QWidget):
             mid = at((a - w) / 2, depth / 2)
             fw = painter.fontMetrics().horizontalAdvance(label)
             painter.drawText(QtCore.QPointF(mid.x() - fw - 8, mid.y()), label)
-        painter.setPen(fg)
+        painter.setPen(accent if self.short_neck else fg)
         painter.drawText(QtCore.QRectF(rect.left(), rect.bottom() - cap_h, rect.width(), cap_h),
-                         QtCore.Qt.AlignCenter | QtCore.Qt.TextWordWrap, self.caption)
+                         wrap, self.caption)
 
     @staticmethod
     def _dim(painter, a, b, label, where):

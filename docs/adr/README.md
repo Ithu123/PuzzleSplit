@@ -45,9 +45,10 @@ re-litigating it.
 | [0019](0019-gui-layer-hook-task-panel-transactions.md) | GUI layer: view providers through a hook, task panel in one transaction | Accepted |
 | [0020](0020-coupon-as-parametric-object.md) | Clearance coupon as a parametric object made by the split itself | Accepted |
 | [0021](0021-seam-grid-suggestion-sketch.md) | Suggest a seam grid as an editable sketch | Accepted |
-| [0022](0022-jigsaw-neck-parameters.md) | Jigsaw joint by head diameter, reach and neck width in mm | Accepted (validation extended by 0023; `JointDepth` renamed by 0024) |
+| [0022](0022-jigsaw-neck-parameters.md) | Jigsaw joint by head diameter, reach and neck width in mm | Accepted (validation extended by 0023; `JointDepth` renamed by 0024; defaults by 0025) |
 | [0023](0023-joint-must-lock-after-clearance.md) | A joint must still lock after the clearance | Accepted |
 | [0024](0024-rename-joint-depth-to-reach.md) | Rename `JointDepth` to `JointReach` | Accepted |
+| [0025](0025-calibrated-defaults-m5.md) | Calibrated defaults from the M5 coupon prints | Accepted |
 
 ## Template
 

@@ -13,6 +13,8 @@ import fixtures
 from m2_helpers import GapAsserts
 from puzzlesplit.core import SplitParams, split_shape
 
+DEFAULT_CLEARANCE = SplitParams().clearance
+
 IDENTITY = App.Placement()
 GAP_TOL = 0.005  # mm
 
@@ -93,14 +95,14 @@ class TestSplitGeometry(GapAsserts, unittest.TestCase):
         for joint in self.JOINTS:
             with self.subTest(joint=joint):
                 self.check_pair(base, split(base, [vseam(150)], joint_type=joint, joint_count=4),
-                                0.15)
+                                DEFAULT_CLEARANCE)
 
     def test_fr11_fr12_plate_with_rib(self):
         base = fixtures.plate_with_rib()
         for joint in self.JOINTS:
             with self.subTest(joint=joint):
                 self.check_pair(base, split(base, [vseam(150)], joint_type=joint, joint_count=4),
-                                0.15)
+                                DEFAULT_CLEARANCE)
 
     def test_fr11_other_clearance(self):
         base = fixtures.plain_plate()
@@ -128,7 +130,8 @@ class TestSplitGeometry(GapAsserts, unittest.TestCase):
         seam = Part.LineSegment(V(-10, -10, 0), V(310, 240, 0)).toShape()
         r = split(fixtures.plain_plate(), [seam])
         self.assertEqual(len(r.pieces), 2)
-        self.assertAlmostEqual(r.pieces[0].distToShape(r.pieces[1])[0], 0.15, delta=GAP_TOL)
+        self.assertAlmostEqual(r.pieces[0].distToShape(r.pieces[1])[0], DEFAULT_CLEARANCE,
+                               delta=GAP_TOL)
 
 
 class TestJoints(unittest.TestCase):
@@ -220,7 +223,7 @@ class TestOrientation(unittest.TestCase):
         for a, b in zip(sorted(p.Volume for p in flat.pieces),
                         sorted(p.Volume for p in tilted.pieces)):
             self.assertAlmostEqual(a, b, places=3)
-        self.assertAlmostEqual(tilted.pieces[0].distToShape(tilted.pieces[1])[0], 0.15,
+        self.assertAlmostEqual(tilted.pieces[0].distToShape(tilted.pieces[1])[0], DEFAULT_CLEARANCE,
                                delta=GAP_TOL)
 
     def test_fr07_warns_when_sketch_not_parallel_to_plate(self):

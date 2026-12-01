@@ -88,11 +88,18 @@ class TestJigsawProfile(unittest.TestCase):
         SplitParams(joint_type="dovetail", neck_width=20).validated()   # jigsaw only
 
 
+def P(**kw):
+    """``SplitParams`` with the jigsaw of ADR-0022/0023 (8/8/4 mm, clearance 0.15 mm)."""
+    return SplitParams(**{**dict(joint_width=8.0, joint_reach=8.0, neck_width=4.0,
+                                 clearance=0.15), **kw})
+
+
 class TestLock(unittest.TestCase):
-    """ADR-0023: a joint must still lock once the clearance is applied."""
+    """ADR-0023: a joint must still lock once the clearance is applied. The tables of the
+    ADR are for the jigsaw defaults of that time (head 8 mm, neck 4 mm, ADR-0025)."""
 
     def u(self, **kw):
-        return joints.undercut(SplitParams(**kw))
+        return joints.undercut(P(**kw))
 
     def test_fr20_undercut_matches_the_adr_table(self):
         jigsaw = {(8, 0.15): 1.85, (7, 0.0): 1.35, (7, 0.15): 1.09, (7, 0.30): 0.83,
@@ -122,24 +129,24 @@ class TestLock(unittest.TestCase):
         for kw, field, hint in cases:
             with self.subTest(kw=kw):
                 with self.assertRaises(ParamError) as ctx:
-                    SplitParams(**kw).validated()
+                    P(**kw).validated()
                 self.assertEqual(ctx.exception.field, field)
                 self.assertIn("cannot lock", str(ctx.exception))
                 self.assertIn(hint, str(ctx.exception))
-        SplitParams(joint_reach=5.5, clearance=0.15).validated()   # u = 0.11: still locks
+        P(joint_reach=5.5, clearance=0.15).validated()   # u = 0.11: still locks
 
     def test_fr50_no_new_refusals_without_clearance(self):
         """The new rule only adds the clearance: at 0 every joint the old rules allow locks."""
         for depth in (4.1, 4.5, 5, 6, 8, 12):
             for neck in (0.5, 4, 7.9):
-                SplitParams(joint_reach=depth, neck_width=neck, clearance=0).validated()
+                P(joint_reach=depth, neck_width=neck, clearance=0).validated()
         for depth in (0.2, 1, 8, 14):
-            SplitParams(joint_type="dovetail", joint_reach=depth, clearance=0).validated()
+            P(joint_type="dovetail", joint_reach=depth, clearance=0).validated()
 
     def test_fr60_coupon_refuses_a_clearance_that_cannot_lock(self):
         from puzzlesplit.core.coupon import CouponParams
 
-        joint = SplitParams(joint_reach=5.5)
+        joint = P(joint_reach=5.5)
         CouponParams(joint=joint, clearances=(0.0, 0.1, 0.2)).validated()   # 0.2: u = 0.05
         with self.assertRaises(ParamError) as ctx:
             CouponParams(joint=joint, clearances=(0.0, 0.1, 0.2, 0.25)).validated()
@@ -163,7 +170,7 @@ class TestUpgrade(DocCase):
         add = self.sketch.addGeometry
         add(Part.LineSegment(V(150, -10, 0), V(150, 240, 0)), False)
         split = make_split(self.box, [self.sketch], placement="even", joint_reach=10,
-                           neck_width=0.3 * 8)
+                           joint_width=8, neck_width=0.3 * 8)
         self.recompute()
         volumes = [p.Shape.Volume for p in split.Pieces]
         self.make_old(split, 0.3)

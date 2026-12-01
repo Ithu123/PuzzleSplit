@@ -72,4 +72,31 @@ I think the best option is to go for a standard of 0.02 as clearenc. With bigger
 
 ## Follow-up
 
-Review by Claude Opus 5.5 and analysis of the [picture](/docs/prints/img/2026-11-30-coupons-jigsaw-A-B-C.jpg).
+Review by Claude Opus 5.5 (2026-12-01) of the owner's results above and of the
+[picture](img/2026-11-30-coupons-jigsaw-A-B-C.jpg) (white A at the top, black C in the
+middle, red B at the bottom; 0.10 on the left, 0.00 on the right; the photo is upside down).
+
+1. **The neck hypothesis of the first print holds.** On A (neck 0.54 mm) the owner finds at
+   every clearance that the force comes from the sharp corners at the neck, and from 0.06 on
+   "only the neck holds". On B and C (neck about 2.5 mm) the jam is much smaller and the
+   clearance changes the fit step by step. **Correction by the owner (2026-12-01):** the neck
+   corners are still the place where B and C stick most, and it shows clearly at the larger
+   clearances.
+2. **Clearance on this printer (MK4S, 0.4 HF, PLA, default profile): 0.02 mm.** B: 0.00 good,
+   0.02 very good, 0.04 already too loose, 0.08 far too loose. C: 0.00 and 0.04 good, 0.02
+   very good. The SPEC default of 0.15 mm is far too loose here.
+3. **C (6 mm head) tolerates more than B (8 mm head):** 0.04 is still good on C but too
+   loose on B. One sample per pair and a different colour per coupon, so this is a hint,
+   not a measurement. C at 0.06 ("tight, slight deformation") breaks the trend; most likely
+   a print outlier.
+4. **Corner radius (FR-20):** a neck of about 2.5 mm makes the joint usable, but the neck
+   corners remain the main sticking point. The owner postpones a corner radius until a few
+   real projects are done. A neck of 0.54 mm cannot be printed to size with a 0.4 mm nozzle;
+   where between 0.54 and 2.4 mm the limit lies is not known.
+5. **Photo:** all pairs assembled, no broken neck and no broken socket tip. The engraving
+   (0.4 mm deep, 4 mm digits) reads well on white and black; on the red coupon several values
+   are hard to read in the photo.
+
+Decisions this asks for (owner, then an ADR and SPEC §7): the default clearance, the default
+jigsaw shape (B or C), the coupon's default clearance series, and whether a too-short neck
+gets a warning instead of a corner radius.

@@ -78,7 +78,8 @@ class TestParamErrors(unittest.TestCase):
                 self.assertIsInstance(ctx.exception, ValueError)   # old callers keep working
         with self.assertRaises(ParamError) as ctx:
             SplitParams(clearance=3.0).validated()
-        self.assertIn("2 mm", str(ctx.exception))   # says how far it may go
+        limit = SplitParams().joint_width / 4
+        self.assertIn(f"{limit:g} mm", str(ctx.exception))   # says how far it may go
         self.assertEqual(props.PROPERTY_OF["clearance"], "Clearance")
 
     def test_fr50_params_from_panel_values(self):

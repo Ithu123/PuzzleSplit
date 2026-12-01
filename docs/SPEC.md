@@ -1,6 +1,6 @@
 # PuzzleSplit — Specification
 
-Status: **Draft v0.9** · Last updated: 2026-11-29 · Owner: Paul Baier
+Status: **Draft v0.10** · Last updated: 2026-11-29 · Owner: Paul Baier
 
 This document defines **what** PuzzleSplit does. **Why** a decision was made lives in
 [`adr/`](adr/README.md). **Where we are** lives in [`STATUS.md`](STATUS.md). **What comes next**
@@ -135,8 +135,10 @@ seams the user draws. Each piece prints on its own and the pieces fit back toget
 ### 5.3 Joints
 - **FR-20 MUST** Provide the joint types **Jigsaw knob** and **Dovetail**. Both are parameterised
   2D profiles: jigsaw by head diameter, reach and neck width; dovetail by width, reach and
-  angle ([ADR-0022](adr/0022-jigsaw-neck-parameters.md)). A corner radius is decided after the
-  M5 prints.
+  angle ([ADR-0022](adr/0022-jigsaw-neck-parameters.md)). No corner radius for now: with a
+  neck long enough the joint works, though its neck corners still stick most; revisited after
+  a few real projects. The task panel points out a jigsaw neck shorter than 1.5 mm
+  ([ADR-0025](adr/0025-calibrated-defaults-m5.md)).
 - **FR-21 MUST** Orient each joint along the local seam normal, so that joints work on curved
   seams.
 - **FR-22 MUST** Offer placement modes per seam:
@@ -269,11 +271,11 @@ snake_case field names in brackets.
 
 | Property | Default | Notes |
 |---|---|---|
-| `Clearance` (`clearance`) | 0.15 mm | Gap between mating faces. Calibrate with a coupon. |
+| `Clearance` (`clearance`) | 0.02 mm | Gap between mating faces. Calibrate with a coupon; 0.02 mm is the owner's MK4S ([ADR-0025](adr/0025-calibrated-defaults-m5.md)). |
 | `JointType` (`joint_type`) | Jigsaw | Jigsaw / Dovetail |
-| `JointWidth` (`joint_width`) | 8 mm | Widest extent along the seam (jigsaw: head diameter) |
+| `JointWidth` (`joint_width`) | 6 mm | Widest extent along the seam (jigsaw: head diameter; ADR-0025) |
 | `JointReach` (`joint_reach`) | 8 mm | Reach across the seam. Jigsaw needs > `JointWidth`/2 to lock. The joint must still lock after the clearance ([ADR-0023](adr/0023-joint-must-lock-after-clearance.md)). Called `JointDepth` until [ADR-0024](adr/0024-rename-joint-depth-to-reach.md); old files are converted. |
-| `JointNeckWidth` / `DovetailAngle` (`neck_width` / `dovetail_angle`) | 4 mm / 15° | Type-specific. Jigsaw: neck width, less than `JointWidth` ([ADR-0022](adr/0022-jigsaw-neck-parameters.md)); the joint must still lock after the clearance ([ADR-0023](adr/0023-joint-must-lock-after-clearance.md)). |
+| `JointNeckWidth` / `DovetailAngle` (`neck_width` / `dovetail_angle`) | 3 mm / 15° | Type-specific. Jigsaw: neck width, less than `JointWidth` ([ADR-0022](adr/0022-jigsaw-neck-parameters.md)); the joint must still lock after the clearance ([ADR-0023](adr/0023-joint-must-lock-after-clearance.md)). |
 | `JointPlacement` (`placement`) | Auto | Auto / Even / Manual. Not `Placement`: that name is FreeCAD's object position. |
 | `JointCount` / `JointPitch` (`joint_count` / `joint_pitch`) | 0 / 40 mm | *Even*: count per seam, 0 = by pitch. *Auto*: pitch only. |
 | `MinJointHeight` (`min_joint_height`) | 2.0 mm | *Auto* mode and warnings |
@@ -285,8 +287,10 @@ snake_case field names in brackets.
 | `FlipSide` (`flip`) | Alternate | Alternate / Left / Right |
 | `SeamOptions` (`seam_options`) | empty | Per-seam placement, side and manual positions, e.g. `1: manual right 50 120` ([ADR-0018](adr/0018-per-seam-settings-as-text-with-anchors.md)) |
 
-The defaults are educated guesses. The coupon (FR-60) and the acceptance prints (§8) will
-calibrate them.
+The joint defaults and the clearance come from the M5 coupon prints on one printer
+([ADR-0025](adr/0025-calibrated-defaults-m5.md),
+[print log](prints/README.md)); the default jigsaw has a 2.4 mm neck and locks by 1.48 mm per
+side. The other values are still educated guesses; the acceptance prints (§8) check them.
 
 ## 8. Acceptance (MVP definition of done)
 
