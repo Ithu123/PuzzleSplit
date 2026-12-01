@@ -26,9 +26,9 @@ PARAMS = (
      "Shape of the joints"),
     ("joint_width", "JointWidth", _LEN, "Joint",
      "Widest extent of a joint along the seam (jigsaw: head diameter)"),
-    ("joint_depth", "JointDepth", _LEN, "Joint",
+    ("joint_reach", "JointReach", _LEN, "Joint",
      "Reach: how far a joint reaches across the seam. A rib that holds joints must be "
-     "2 x (JointDepth + MinWall) wide"),
+     "2 x (JointReach + MinWall) wide"),
     ("neck_width", "JointNeckWidth", _LEN, "Joint",
      "Jigsaw: width of the neck, less than JointWidth. The neck length follows from width, "
      "reach and neck width"),
@@ -63,7 +63,8 @@ ENUMS = {
 
 PROPERTY_OF = {name: prop for name, prop, *_ in PARAMS}   # SplitParams field -> property
 
-RENAMED = {"neck_ratio": "neck_width (the neck width in mm, ADR-0022)"}
+RENAMED = {"neck_ratio": "neck_width (the neck width in mm, ADR-0022)",
+           "joint_depth": "joint_reach (same meaning, new name, ADR-0024)"}
 
 
 def check_renamed(names):
@@ -79,6 +80,9 @@ def upgrade(obj):
     if "JointNeckRatio" in obj.PropertiesList:   # ADR-0022: ratio -> neck width in mm
         obj.JointNeckWidth = obj.JointNeckRatio * obj.JointWidth.Value
         obj.removeProperty("JointNeckRatio")
+    if "JointDepth" in obj.PropertiesList:       # ADR-0024: renamed to JointReach
+        obj.JointReach = obj.JointDepth.Value
+        obj.removeProperty("JointDepth")
 
 
 def add_properties(obj):

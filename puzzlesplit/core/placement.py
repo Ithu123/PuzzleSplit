@@ -21,7 +21,7 @@ def _span(seam):
 
 def junction_radius(params):
     """FR-25: distance from a junction or corner to the nearest joint centre."""
-    return params.joint_width / 2.0 + params.joint_depth + params.joint_margin
+    return params.joint_width / 2.0 + params.joint_reach + params.joint_margin
 
 
 def zones(seam, params):
@@ -91,7 +91,7 @@ def auto_positions(seam, params, flip):
     hw = params.joint_width / 2.0
     m = params.joint_margin
     wall = params.min_wall
-    reach = params.joint_depth + wall + 1e-9
+    reach = params.joint_reach + wall + 1e-9
     allowed = iv.subtract(span, zones(seam, params))
     if not seam.closed:
         allowed = iv.intersect(allowed, [(span[0][0] + hw + m, span[0][1] - hw - m)])

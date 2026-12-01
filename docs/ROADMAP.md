@@ -54,6 +54,9 @@ met and `STATUS.md` has been updated. Requirement IDs refer to [`SPEC.md`](SPEC.
 
 ## M5 — Acceptance prints (MVP)
 - Print a coupon and calibrate the defaults (SPEC §7). Print the CD page A4+ and the sign.
+- Found while calibrating: `JointDepth` renamed to `JointReach`
+  ([ADR-0024](adr/0024-rename-joint-depth-to-reach.md), done 2026-11-29); a task panel to edit
+  a coupon directly (owner's wish, for test series).
 - Log the prints in `docs/prints/`.
 - **DoD:** SPEC §8 is met. **MVP reached.**
 

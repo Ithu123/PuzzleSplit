@@ -99,10 +99,10 @@ class TestLock(unittest.TestCase):
                   (6, 0.15): 0.33, (5.5, 0.30): -0.07, (5, 0.15): -0.04, (5, 0.30): -0.21}
         for (depth, c), expected in jigsaw.items():
             with self.subTest(jigsaw_reach=depth, clearance=c):
-                self.assertAlmostEqual(self.u(joint_depth=depth, clearance=c), expected,
+                self.assertAlmostEqual(self.u(joint_reach=depth, clearance=c), expected,
                                        delta=0.005)
         self.assertAlmostEqual(self.u(neck_width=7.5, clearance=0.3), -0.05, delta=0.005)
-        self.assertAlmostEqual(self.u(joint_type="dovetail", joint_depth=1, clearance=0.3),
+        self.assertAlmostEqual(self.u(joint_type="dovetail", joint_reach=1, clearance=0.3),
                                -0.12, delta=0.005)
         self.assertIsNone(self.u(joint_type="none"))
 
@@ -111,13 +111,13 @@ class TestLock(unittest.TestCase):
         for depth, neck in ((8, 4), (7, 4), (5, 4), (12, 2.5)):
             with self.subTest(depth=depth, neck=neck):
                 self.assertAlmostEqual(
-                    self.u(joint_depth=depth, neck_width=neck, clearance=0),
+                    self.u(joint_reach=depth, neck_width=neck, clearance=0),
                     4 - joints.jigsaw_opening(8, depth, neck) / 2, places=9)
 
     def test_fr50_joint_that_cannot_lock_is_refused(self):
-        cases = ((dict(joint_depth=5, clearance=0.15), "joint_depth", "more reach"),
+        cases = ((dict(joint_reach=5, clearance=0.15), "joint_reach", "more reach"),
                  (dict(neck_width=7.5, clearance=0.3), "neck_width", "narrower than 7.4"),
-                 (dict(joint_type="dovetail", joint_depth=1, clearance=0.3), "joint_depth",
+                 (dict(joint_type="dovetail", joint_reach=1, clearance=0.3), "joint_reach",
                   "larger angle"))
         for kw, field, hint in cases:
             with self.subTest(kw=kw):
@@ -126,20 +126,20 @@ class TestLock(unittest.TestCase):
                 self.assertEqual(ctx.exception.field, field)
                 self.assertIn("cannot lock", str(ctx.exception))
                 self.assertIn(hint, str(ctx.exception))
-        SplitParams(joint_depth=5.5, clearance=0.15).validated()   # u = 0.11: still locks
+        SplitParams(joint_reach=5.5, clearance=0.15).validated()   # u = 0.11: still locks
 
     def test_fr50_no_new_refusals_without_clearance(self):
         """The new rule only adds the clearance: at 0 every joint the old rules allow locks."""
         for depth in (4.1, 4.5, 5, 6, 8, 12):
             for neck in (0.5, 4, 7.9):
-                SplitParams(joint_depth=depth, neck_width=neck, clearance=0).validated()
+                SplitParams(joint_reach=depth, neck_width=neck, clearance=0).validated()
         for depth in (0.2, 1, 8, 14):
-            SplitParams(joint_type="dovetail", joint_depth=depth, clearance=0).validated()
+            SplitParams(joint_type="dovetail", joint_reach=depth, clearance=0).validated()
 
     def test_fr60_coupon_refuses_a_clearance_that_cannot_lock(self):
         from puzzlesplit.core.coupon import CouponParams
 
-        joint = SplitParams(joint_depth=5.5)
+        joint = SplitParams(joint_reach=5.5)
         CouponParams(joint=joint, clearances=(0.0, 0.1, 0.2)).validated()   # 0.2: u = 0.05
         with self.assertRaises(ParamError) as ctx:
             CouponParams(joint=joint, clearances=(0.0, 0.1, 0.2, 0.25)).validated()
@@ -162,7 +162,7 @@ class TestUpgrade(DocCase):
     def test_adr0022_old_split_keeps_its_shape(self):
         add = self.sketch.addGeometry
         add(Part.LineSegment(V(150, -10, 0), V(150, 240, 0)), False)
-        split = make_split(self.box, [self.sketch], placement="even", joint_depth=10,
+        split = make_split(self.box, [self.sketch], placement="even", joint_reach=10,
                            neck_width=0.3 * 8)
         self.recompute()
         volumes = [p.Shape.Volume for p in split.Pieces]

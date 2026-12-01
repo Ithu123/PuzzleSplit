@@ -29,7 +29,7 @@ LABELS = {
     "MaxPartSize": QT_TRANSLATE_NOOP("PuzzleSplit", "Max. part size"),
     "JointType": QT_TRANSLATE_NOOP("PuzzleSplit", "Joint type"),
     "JointWidth": QT_TRANSLATE_NOOP("PuzzleSplit", "Width"),
-    "JointDepth": QT_TRANSLATE_NOOP("PuzzleSplit", "Reach"),
+    "JointReach": QT_TRANSLATE_NOOP("PuzzleSplit", "Reach"),
     "JointNeckWidth": QT_TRANSLATE_NOOP("PuzzleSplit", "Neck width"),
     "DovetailAngle": QT_TRANSLATE_NOOP("PuzzleSplit", "Dovetail angle"),
     "JointPlacement": QT_TRANSLATE_NOOP("PuzzleSplit", "Placement"),
@@ -66,7 +66,7 @@ RANGES = {
     "MinPieceVolume": (0.0, 1e6, 1.0, 1, " mm³"),
 }
 LENGTH = (0.0, 1e4, 0.5, 2, " mm")
-SKETCH_FIELDS = ("joint_type", "joint_width", "joint_depth", "neck_width", "dovetail_angle",
+SKETCH_FIELDS = ("joint_type", "joint_width", "joint_reach", "neck_width", "dovetail_angle",
                  "clearance")
 ERROR_STYLE = "background-color: #f5b7b1; color: #000000;"
 BANNER_STYLE = ("background-color: #c0392b; color: #ffffff; padding: 6px; "
@@ -115,7 +115,7 @@ class SplitTaskPanel:
                      boxes["Checks"], self.warnings_box]
         self.sketch = JointSketch()   # the joint profile, redrawn while typing (ADR-0022)
         boxes["Joint"].layout().addRow(self.sketch)
-        for prop in ("JointWidth", "JointDepth", "JointNeckWidth", "DovetailAngle", "Clearance"):
+        for prop in ("JointWidth", "JointReach", "JointNeckWidth", "DovetailAngle", "Clearance"):
             self.widgets[prop].valueChanged.connect(self._update_sketch)
         self.widgets["JointType"].currentIndexChanged.connect(self._update_sketch)
         self.widgets["JointType"].currentIndexChanged.connect(self._enable)
@@ -297,7 +297,7 @@ class SplitTaskPanel:
         jt = self.widgets["JointType"].currentData()
         mode = self.widgets["JointPlacement"].currentData()
         joints = jt != "None"
-        for prop in ("JointWidth", "JointDepth", "JointPlacement", "JointPitch", "JointMargin",
+        for prop in ("JointWidth", "JointReach", "JointPlacement", "JointPitch", "JointMargin",
                      "FlipSide", "MinJointHeight", "MinWall"):
             self.widgets[prop].setEnabled(joints)
         self.widgets["JointNeckWidth"].setEnabled(jt == "Jigsaw")

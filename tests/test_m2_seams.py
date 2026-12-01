@@ -12,7 +12,7 @@ import fixtures
 from m2_helpers import GapAsserts, PieceAsserts, codes, line, mid_z, owner, polyline, split
 from puzzlesplit.core import SplitParams
 
-R_JUNCTION = 8 / 2 + 8 + 5  # joint_width / 2 + joint_depth + joint_margin (defaults)
+R_JUNCTION = 8 / 2 + 8 + 5  # joint_width / 2 + joint_reach + joint_margin (defaults)
 
 
 def arc_seam():

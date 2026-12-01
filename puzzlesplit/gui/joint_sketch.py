@@ -47,18 +47,18 @@ def caption(params):
 
 def _shape_caption(params):
     if params.joint_type == "jigsaw":
-        p = (params.joint_width, params.joint_depth, params.neck_width)
+        p = (params.joint_width, params.joint_reach, params.neck_width)
         if joints.has_neck(*p):
             return _tr("Neck {:.1f} mm wide, {:.1f} mm long; reach {:g} mm.").format(
-                params.neck_width, max(joints.neck_length(*p), 0.0), params.joint_depth)
+                params.neck_width, max(joints.neck_length(*p), 0.0), params.joint_reach)
         return _tr("No neck: the head sits on the seam line, {:.1f} mm wide there; the neck "
                    "width has no effect. More reach gives a neck.").format(
                        joints.jigsaw_opening(*p))
     if params.joint_type == "dovetail":
-        a, _items = joints.dovetail_profile(params.joint_width, params.joint_depth,
+        a, _items = joints.dovetail_profile(params.joint_width, params.joint_reach,
                                             params.dovetail_angle)
         return _tr("{:.1f} mm wide at the seam, {:g} mm at the tip; reach {:g} mm.").format(
-            2 * a, params.joint_width, params.joint_depth)
+            2 * a, params.joint_width, params.joint_reach)
     return _tr("Butt seams: no joints.")
 
 
@@ -141,7 +141,7 @@ class JointSketch(QtWidgets.QWidget):
         accent = QtGui.QColor("#d35400")
         painter.setPen(QtGui.QPen(accent, 1.2))
         x = half + 1.0                  # reach: vertical dimension right of the knob
-        self._dim(painter, at(x, 0), at(x, depth), _tr("reach {:g}").format(p.joint_depth),
+        self._dim(painter, at(x, 0), at(x, depth), _tr("reach {:g}").format(p.joint_reach),
                   "right")
         if p.joint_type == "jigsaw":
             r = p.joint_width / 2
@@ -150,7 +150,7 @@ class JointSketch(QtWidgets.QWidget):
             # neck, or for a short knob the real opening on the seam line (where the profile
             # leaves it): below the strip, with extension lines
             n, v = abs(self.points[0][0]), -2.0
-            if joints.has_neck(p.joint_width, p.joint_depth, p.neck_width):
+            if joints.has_neck(p.joint_width, p.joint_reach, p.neck_width):
                 label = _tr("neck {:g}").format(p.neck_width)
             else:
                 label = _tr("opening {:.1f}").format(2 * n)

@@ -31,10 +31,10 @@ def split_shape(shape, seam_shapes, placement, params=None):
     result = SplitResult()
     result.warnings.extend(validate.check_plate_plane(local))
 
-    reach = bb.DiagonalLength + params.joint_depth + 10.0
+    reach = bb.DiagonalLength + params.joint_reach + 10.0
     offsets = [0.0]
     if params.joint_type != "none":
-        offsets = heights.row_offsets(params.joint_depth, params.min_wall, params.sample_step)
+        offsets = heights.row_offsets(params.joint_reach, params.min_wall, params.sample_step)
 
     seams = sm.make_seams(sm.local_edges(seam_shapes, to_local))
     edges, plain = [], []
@@ -60,7 +60,7 @@ def split_shape(shape, seam_shapes, placement, params=None):
         edges.extend(sm.jointed_edges(seam, positions, sides, params, reach))
         plain.extend(sm.jointed_edges(seam, [], [], params, reach))
 
-    outer = partition.outer_face(bb, params.joint_depth + 10.0)
+    outer = partition.outer_face(bb, params.joint_reach + 10.0)
     size = params.part_size()
     jointed = len(result.joints) > 0
     for region in partition.regions(outer, edges, plain if jointed else None):

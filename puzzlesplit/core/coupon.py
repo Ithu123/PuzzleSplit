@@ -65,7 +65,7 @@ def pair_size(params):
     text = max(digits.text_width(digits.format_clearance(c), TEXT_HEIGHT)
                for c in params.clearances)
     length = max(j.joint_width + 2 * (j.joint_margin + EDGE), text + 2 * EDGE)
-    depth = j.joint_depth + j.min_wall + EDGE + TEXT_HEIGHT + EDGE
+    depth = j.joint_reach + j.min_wall + EDGE + TEXT_HEIGHT + EDGE
     return length, depth
 
 
@@ -88,7 +88,7 @@ def make_pair(params, clearance):
         text = digits.format_clearance(clearance)
         width = digits.text_width(text, TEXT_HEIGHT)
         j = params.joint
-        free_from = j.joint_depth + clearance + j.min_wall   # beyond the socket
+        free_from = j.joint_reach + clearance + j.min_wall   # beyond the socket
         y_female = (free_from + depth) / 2 - TEXT_HEIGHT / 2
         y_male = -depth / 2 - TEXT_HEIGHT / 2
         tool = digits.engraving_tool(text, TEXT_HEIGHT, STROKE, ENGRAVE_DEPTH, (-width / 2, 0),
@@ -114,7 +114,7 @@ def make_coupon(params):
     """
     params = params.validated()
     length, depth = pair_size(params)
-    pull = params.joint.joint_depth + SPACING
+    pull = params.joint.joint_reach + SPACING
     pitch_x = length + SPACING
     pitch_y = 2 * depth + pull + SPACING
     rows = math.ceil(len(params.clearances) / PER_ROW)

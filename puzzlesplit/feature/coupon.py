@@ -17,7 +17,7 @@ from . import hooks
 from . import properties as props
 from .split import split_of
 
-JOINT_FIELDS = ("joint_type", "joint_width", "joint_depth", "neck_width", "dovetail_angle")
+JOINT_FIELDS = ("joint_type", "joint_width", "joint_reach", "neck_width", "dovetail_angle")
 JOINT_TYPES = ("Jigsaw", "Dovetail")
 
 
@@ -92,7 +92,7 @@ def make_coupon(doc=None, name="Coupon", like=None, clearances=None, thickness=N
     thickness   plate height in mm (default 3)
     engrave     engrave the clearance value on both halves of each pair
     joint       joint fields of ``SplitParams``: ``joint_type`` (or ``joint``),
-                ``joint_width``, ``joint_depth``, ``neck_width``, ``dovetail_angle``
+                ``joint_width``, ``joint_reach``, ``neck_width``, ``dovetail_angle``
 
     Call ``doc.recompute()`` afterwards to compute the pairs.
     """

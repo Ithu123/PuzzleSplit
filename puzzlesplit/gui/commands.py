@@ -101,7 +101,7 @@ class CouponCommand:
         source = like.Label if like is not None else translate("PuzzleSplit", "the defaults")
         App.Console.PrintMessage(translate(
             "PuzzleSplit", "Clearance coupon: {} joint {:g} mm wide, {:g} mm deep, from {}.\n")
-            .format(coupon.JointType, coupon.JointWidth.Value, coupon.JointDepth.Value, source))
+            .format(coupon.JointType, coupon.JointWidth.Value, coupon.JointReach.Value, source))
         Gui.Selection.clearSelection()
         Gui.Selection.addSelection(coupon)
         Gui.SendMsgToActiveView("ViewFit")

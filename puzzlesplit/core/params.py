@@ -42,7 +42,7 @@ class SplitParams:
     clearance: float = 0.15        # gap between mating faces (FR-11)
     joint_type: str = "jigsaw"     # FR-20
     joint_width: float = 8.0       # widest extent along the seam (jigsaw: head diameter)
-    joint_depth: float = 8.0       # reach across the seam (ADR-0022)
+    joint_reach: float = 8.0       # reach across the seam (ADR-0022)
     neck_width: float = 4.0        # jigsaw: width of the neck (ADR-0022)
     dovetail_angle: float = 15.0   # dovetail: flank angle against the seam normal
     placement: str = "auto"        # FR-22
@@ -90,7 +90,7 @@ class SplitParams:
         need(self.flip in FLIP_MODES, f"flip must be one of {FLIP_MODES}", "flip")
         need(self.clearance >= 0, "clearance must be >= 0", "clearance")
         need(self.joint_width > 0, "joint_width must be > 0", "joint_width")
-        need(self.joint_depth > 0, "joint_depth must be > 0", "joint_depth")
+        need(self.joint_reach > 0, "joint_reach must be > 0", "joint_reach")
         need(self.clearance < self.joint_width / 4,
              f"clearance {self.clearance:g} mm is too large for the joint width "
              f"{self.joint_width:g} mm: it must stay below a quarter of it "
@@ -125,16 +125,16 @@ class SplitParams:
                  f"clearance ({2 * self.clearance:g} mm): the clearance takes "
                  f"{self.clearance:g} mm off the knob's neck, and what is left must stay "
                  "wider than the gap", "neck_width")
-            need(self.joint_depth > self.joint_width / 2,
-                 f"jigsaw: joint_depth ({self.joint_depth:g} mm) must exceed half "
+            need(self.joint_reach > self.joint_width / 2,
+                 f"jigsaw: joint_reach ({self.joint_reach:g} mm) must exceed half "
                  f"the joint_width (> {self.joint_width / 2:g} mm), otherwise it cannot lock",
-                 "joint_depth")
+                 "joint_reach")
         if self.joint_type == "dovetail":
             need(0 < self.dovetail_angle < 45, "dovetail_angle must be between 0 and 45 degrees",
                  "dovetail_angle")
-            base = self.joint_width / 2 - self.joint_depth * math.tan(math.radians(self.dovetail_angle))
+            base = self.joint_width / 2 - self.joint_reach * math.tan(math.radians(self.dovetail_angle))
             need(base > 0, "dovetail: too deep for its width and angle (the base would vanish)",
-                 "joint_depth")
+                 "joint_reach")
         self._check_lock()
         return self
 
@@ -146,16 +146,16 @@ class SplitParams:
         c = self.clearance
         if self.joint_type == "dovetail":
             raise ParamError(
-                f"dovetail: with reach {self.joint_depth:g} mm, angle {self.dovetail_angle:g}° "
+                f"dovetail: with reach {self.joint_reach:g} mm, angle {self.dovetail_angle:g}° "
                 f"and clearance {c:g} mm the tail cannot lock (undercut {u:.2f} mm per side); "
-                "use more reach, a larger angle or less clearance", "joint_depth")
-        if joints.has_neck(self.joint_width, self.joint_depth, self.neck_width):
+                "use more reach, a larger angle or less clearance", "joint_reach")
+        if joints.has_neck(self.joint_width, self.joint_reach, self.neck_width):
             raise ParamError(
                 f"jigsaw: with head Ø {self.joint_width:g} mm, neck {self.neck_width:g} mm and "
                 f"clearance {c:g} mm the knob cannot lock (undercut {u:.2f} mm per side); the "
                 f"neck must be narrower than {self.joint_width - 2 * c:g} mm, or use less "
                 "clearance", "neck_width")
         raise ParamError(
-            f"jigsaw: with reach {self.joint_depth:g} mm and clearance {c:g} mm the knob "
+            f"jigsaw: with reach {self.joint_reach:g} mm and clearance {c:g} mm the knob "
             f"cannot lock (undercut {u:.2f} mm per side); the head sits on the seam line, so "
-            "the neck width does not help: use more reach or less clearance", "joint_depth")
+            "the neck width does not help: use more reach or less clearance", "joint_reach")

@@ -57,7 +57,7 @@ def check_piece(piece, index, params):
 def check_joint(seam, u, side, params, where):
     """FR-41: material under the knob and around the socket. ``where`` is a text position."""
     hw = params.joint_width / 2.0
-    depth, wall, hmin = params.joint_depth, params.min_wall, params.min_joint_height
+    depth, wall, hmin = params.joint_reach, params.min_wall, params.min_joint_height
     knob = wall_min = math.inf
     for v, prof in seam.rows.items():
         vl = v * side

@@ -62,7 +62,7 @@ class TestCouponCore(unittest.TestCase):
                 self.assertAlmostEqual(pair.male.distToShape(pair.female)[0], 0.2,
                                        delta=GAP_TOL)
                 # the knob reaches across the seam into the female half
-                self.assertAlmostEqual(pair.male.BoundBox.YMax, p.joint.joint_depth, delta=0.2)
+                self.assertAlmostEqual(pair.male.BoundBox.YMax, p.joint.joint_reach, delta=0.2)
                 self.assertGreater(pair.female.BoundBox.YMin, 0.0)
 
     def test_fr60_zero_clearance_pair_mates_exactly(self):
@@ -148,11 +148,11 @@ class TestCouponFeature(unittest.TestCase):
         box = self.doc.addObject("Part::Box", "Plate")
         sketch = self.doc.addObject("Sketcher::SketchObject", "Seams")
         sketch.addGeometry(Part.LineSegment(V(5, -1, 0), V(5, 11, 0)), False)
-        split = make_split(box, [sketch], joint="dovetail", joint_width=10, joint_depth=6)
+        split = make_split(box, [sketch], joint="dovetail", joint_width=10, joint_reach=6)
         coupon = make_coupon(self.doc, like=split, clearances=[0.2], engrave=False)
         self.assertEqual(coupon.JointType, "Dovetail")
         self.assertAlmostEqual(coupon.JointWidth.Value, 10.0)
-        self.assertAlmostEqual(coupon.JointDepth.Value, 6.0)
+        self.assertAlmostEqual(coupon.JointReach.Value, 6.0)
 
     def test_fr60_coupon_takes_the_joint_of_a_selected_piece(self):
         box = self.doc.addObject("Part::Box", "Plate")

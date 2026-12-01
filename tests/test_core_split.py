@@ -48,7 +48,7 @@ class TestInput(unittest.TestCase):
     def test_fr20_rejects_jigsaw_too_shallow_to_lock(self):
         with self.assertRaises(ValueError):
             split(fixtures.plain_plate(), [vseam(150)], joint_type="jigsaw",
-                  joint_width=10, joint_depth=4)
+                  joint_width=10, joint_reach=4)
 
 
 class TestSplitGeometry(GapAsserts, unittest.TestCase):

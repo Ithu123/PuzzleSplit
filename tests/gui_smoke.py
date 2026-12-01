@@ -245,13 +245,13 @@ def test_split_command_and_panel():
     sk.grab()
     check("joint sketch drawn", sk.points and "Neck" in sk.caption and sk.paint_error is None,
           sk.caption, sk.paint_error)
-    panel.widgets["JointDepth"].setValue(12.0)
+    panel.widgets["JointReach"].setValue(12.0)
     panel.widgets["JointNeckWidth"].setValue(2.5)
     sk.grab()
     check("joint sketch follows the fields", abs(sk.params.neck_width - 2.5) < 1e-9
           and "long" in sk.caption and sk.paint_error is None
           and abs(split.JointNeckWidth.Value - 4.0) < 1e-9, sk.caption, sk.paint_error)
-    panel.widgets["JointDepth"].setValue(7.0)
+    panel.widgets["JointReach"].setValue(7.0)
     panel.widgets["JointNeckWidth"].setValue(4.0)
     sk.grab()
     check("joint sketch: a short knob shows its real opening", "no effect" in sk.caption
@@ -259,23 +259,23 @@ def test_split_command_and_panel():
           sk.caption, sk.neck_label, sk.paint_error)
     check("joint sketch says how far it locks (ADR-0023)",
           "Locks by 0.83 mm per side at 0.3 mm clearance" in sk.caption, sk.caption)
-    panel.widgets["JointDepth"].setValue(5.0)
+    panel.widgets["JointReach"].setValue(5.0)
     sk.grab()
     check("joint sketch shows a knob that cannot lock", "cannot lock" in sk.message
           and sk.paint_error is None, sk.message)
-    panel.widgets["JointDepth"].setValue(7.0)
+    panel.widgets["JointReach"].setValue(7.0)
     panel.widgets["JointNeckWidth"].setValue(9.0)
     sk.grab()
     check("joint sketch shows a bad neck", "neck_width" in sk.message and sk.paint_error is None,
           sk.message)
     panel.widgets["JointType"].setCurrentIndex(panel.widgets["JointType"].findData("Dovetail"))
-    panel.widgets["JointDepth"].setValue(6.0)
+    panel.widgets["JointReach"].setValue(6.0)
     sk.grab()
     check("joint sketch for a dovetail", sk.points and "tip" in sk.caption
           and not panel.widgets["JointNeckWidth"].isEnabled() and sk.paint_error is None,
           sk.caption, sk.paint_error)
     panel.widgets["JointType"].setCurrentIndex(panel.widgets["JointType"].findData("Jigsaw"))
-    panel.widgets["JointDepth"].setValue(8.0)
+    panel.widgets["JointReach"].setValue(8.0)
     panel.widgets["JointNeckWidth"].setValue(4.0)
 
     # an impossible value: nothing is written, the panel says why at the top
@@ -345,7 +345,7 @@ def test_coupon_command():
           and isinstance(coupon.ViewObject.Proxy, vp.ViewProviderCoupon) and not stale(doc))
 
     box, sketch = plate(doc)
-    split = make_split(box, [sketch], joint="dovetail", joint_width=10, joint_depth=6)
+    split = make_split(box, [sketch], joint="dovetail", joint_width=10, joint_reach=6)
     doc.recompute()
     before = {o.Name for o in doc.Objects}
     Gui.Selection.clearSelection()

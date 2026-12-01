@@ -48,7 +48,7 @@ def undercut(params):
     """
     c = params.clearance
     if params.joint_type == "jigsaw":
-        width, depth, neck = params.joint_width, params.joint_depth, params.neck_width
+        width, depth, neck = params.joint_width, params.joint_reach, params.neck_width
         r = width / 2.0
         if has_neck(width, depth, neck):
             return r - neck / 2.0 - c
@@ -58,7 +58,7 @@ def undercut(params):
         return (r - c / 2.0) - math.sqrt((r + c / 2.0) ** 2 - (cy - c / 2.0) ** 2)
     if params.joint_type == "dovetail":
         t = math.radians(params.dovetail_angle)
-        return params.joint_depth * math.tan(t) - c * (math.tan(t) + 1.0 / math.cos(t))
+        return params.joint_reach * math.tan(t) - c * (math.tan(t) + 1.0 / math.cos(t))
     return None
 
 
@@ -98,9 +98,9 @@ def dovetail_profile(width, depth, angle_deg):
 def profile_for(params):
     """Profile for ``params.joint_type``, or ``None`` for plain butt seams."""
     if params.joint_type == "jigsaw":
-        return jigsaw_profile(params.joint_width, params.joint_depth, params.neck_width)
+        return jigsaw_profile(params.joint_width, params.joint_reach, params.neck_width)
     if params.joint_type == "dovetail":
-        return dovetail_profile(params.joint_width, params.joint_depth, params.dovetail_angle)
+        return dovetail_profile(params.joint_width, params.joint_reach, params.dovetail_angle)
     return None
 
 

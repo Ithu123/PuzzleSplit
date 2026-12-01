@@ -1,6 +1,7 @@
 # ADR-0022: Jigsaw joint by head diameter, reach and neck width in mm
 
-- Status: Accepted (2026-11-29, option chosen by the owner)
+- Status: Accepted (2026-11-29, option chosen by the owner); the property `JointDepth` is
+  renamed to `JointReach` by ADR-0024
 - Date: 2026-11-29
 - Deciders: Paul Baier (reach stays the main parameter; neck width in mm; a sketch in the
   panel), Claude (proposal)
