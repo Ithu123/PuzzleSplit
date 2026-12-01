@@ -93,7 +93,7 @@ class TestCouponCore(unittest.TestCase):
     def test_fr60_default_coupon_layout(self):
         pairs = cp.make_coupon(params(engrave=False))
         self.assertEqual([p.clearance for p in pairs],
-                         [0.0, 0.05, 0.10, 0.15, 0.20, 0.25, 0.30])
+                         [0.0, 0.02, 0.04, 0.06, 0.08, 0.10])   # ADR-0026
         shapes = [s for p in pairs for s in (p.male, p.female)]
         for s in shapes:
             self.assertAlmostEqual(s.BoundBox.ZMin, 0.0, places=6)
@@ -141,7 +141,7 @@ class TestCouponFeature(unittest.TestCase):
         self.recompute()
         self.assertEqual(list(coupon.Clearances), list(cp.DEFAULT_CLEARANCES))
         self.assertTrue(coupon.Engrave)
-        self.assertEqual(len(coupon.Shape.Solids), 14)
+        self.assertEqual(len(coupon.Shape.Solids), 12)   # 6 pairs (ADR-0026)
         self.assertTrue(all(s.isValid() for s in coupon.Shape.Solids))
 
     def test_fr60_coupon_copies_the_joint_of_a_split(self):

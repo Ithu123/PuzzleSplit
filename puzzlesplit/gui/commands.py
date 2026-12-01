@@ -76,8 +76,9 @@ class CouponCommand:
             "ToolTip": QT_TRANSLATE_NOOP(
                 "PuzzleSplit_Coupon",
                 "Create small test pieces that join with one joint at several clearances.\n"
-                "Print them to find the clearance that fits your printer. With a split or one "
-                "of its pieces selected, the coupon uses that split's joint."),
+                "Print them to find the clearance that fits your printer. A panel sets the "
+                "range, step and thickness. With a split or one of its pieces selected, the "
+                "coupon uses that split's joint."),
         }
 
     def IsActive(self):
@@ -88,23 +89,24 @@ class CouponCommand:
         # a click in the 3D view selects a piece, not the split: take the piece's split
         like = next((split_of(s.Object) for s in Gui.Selection.getSelectionEx()
                      if split_of(s.Object) is not None), None)
+        # The transaction stays open: the panel's OK commits it, Cancel removes the coupon.
+        # Not computed here: that takes seconds; Apply or OK makes the pairs (ADR-0026).
         doc.openTransaction("Create coupon")
         try:
             coupon = make_coupon(doc, like=like)
             _place_beside_model(doc, coupon)
-            doc.recompute()
         except Exception as exc:   # noqa: BLE001 - shown to the user
             doc.abortTransaction()
             _message(translate("PuzzleSplit", "Clearance coupon"), str(exc))
             return
-        doc.commitTransaction()
         source = like.Label if like is not None else translate("PuzzleSplit", "the defaults")
         App.Console.PrintMessage(translate(
-            "PuzzleSplit", "Clearance coupon: {} joint {:g} mm wide, {:g} mm deep, from {}.\n")
+            "PuzzleSplit", "Clearance coupon: {} joint {:g} mm wide, reach {:g} mm, from {}.\n")
             .format(coupon.JointType, coupon.JointWidth.Value, coupon.JointReach.Value, source))
+        viewproviders.attach(coupon)
+        coupon.ViewObject.Proxy.creating = True
         Gui.Selection.clearSelection()
-        Gui.Selection.addSelection(coupon)
-        Gui.SendMsgToActiveView("ViewFit")
+        viewproviders.edit(coupon)   # ADR-0026: range, step and thickness before printing
 
 
 def _place_beside_model(doc, coupon):

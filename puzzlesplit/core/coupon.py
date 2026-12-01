@@ -14,10 +14,50 @@ import Part
 from FreeCAD import Placement, Vector
 
 from . import digits
-from .params import SplitParams
+from .params import ParamError, SplitParams
 from .split import split_shape
 
-DEFAULT_CLEARANCES = (0.0, 0.05, 0.10, 0.15, 0.20, 0.25, 0.30)   # 0: the joint as drawn
+MIN_STEP = 0.01        # mm; the engraving shows two decimals (ADR-0026)
+MAX_PAIRS = 20         # about 9 s to recompute with engraving
+
+
+def clearance_series(start, stop, step):
+    """Clearances from ``start`` to ``stop`` (inclusive) in steps of ``step``, in mm, each
+    rounded to 0.01 mm (ADR-0026). Raises ``ParamError`` whose field is ``"start"``,
+    ``"stop"`` or ``"step"``."""
+    start, stop, step = round(start, 2), round(stop, 2), round(step, 2)
+    if start < 0:
+        raise ParamError("the first clearance must be >= 0", "start")
+    if stop < start:
+        raise ParamError(f"the last clearance ({stop:.2f} mm) must not be smaller than the "
+                         f"first ({start:.2f} mm)", "stop")
+    if step < MIN_STEP:
+        raise ParamError(f"the step must be at least {MIN_STEP:.2f} mm: the engraving shows "
+                         "two decimals", "step")
+    count = int(math.floor((stop - start) / step + 1e-6)) + 1
+    if count > MAX_PAIRS:
+        raise ParamError(f"{count} pairs are too many (at most {MAX_PAIRS}): use a larger step "
+                         "or a smaller range", "step")
+    return tuple(round(start + k * step, 2) for k in range(count))
+
+
+def series_of(clearances):
+    """``(start, stop, step)`` if ``clearances`` is an even series as made by
+    ``clearance_series``, else ``None`` (a list made by a script)."""
+    values = [round(float(c), 2) for c in clearances]
+    if not values:
+        return None
+    if len(values) == 1:
+        return values[0], values[0], 0.02
+    step = round(values[1] - values[0], 2)
+    try:
+        same = clearance_series(values[0], values[-1], step) == tuple(values)
+    except ParamError:
+        return None
+    return (values[0], values[-1], step) if same else None
+
+
+DEFAULT_CLEARANCES = clearance_series(0.0, 0.10, 0.02)   # the M5 series (ADR-0026)
 TEXT_HEIGHT = 4.0      # mm, glyph height of the engraved value
 STROKE = 0.8           # mm, two lines of a 0.4 mm nozzle
 ENGRAVE_DEPTH = 0.4    # mm
@@ -37,16 +77,19 @@ class CouponParams:
     engrave: bool = True      # engrave the clearance value on both halves
 
     def validated(self):
+        """Return self, or raise ``ParamError``; its field is a ``SplitParams`` field or
+        ``"clearances"`` / ``"thickness"``."""
         if self.joint.joint_type not in ("jigsaw", "dovetail"):
-            raise ValueError("a coupon needs a joint type: jigsaw or dovetail")
+            raise ParamError("a coupon needs a joint type: jigsaw or dovetail", "joint_type")
         if not self.clearances:
-            raise ValueError("a coupon needs at least one clearance")
+            raise ParamError("a coupon needs at least one clearance", "clearances")
         if any(c < 0 for c in self.clearances):
-            raise ValueError("clearances must be >= 0")
+            raise ParamError("clearances must be >= 0", "clearances")
         if self.thickness <= 0:
-            raise ValueError("thickness must be > 0")
+            raise ParamError("thickness must be > 0", "thickness")
         if self.engrave and self.thickness <= ENGRAVE_DEPTH + 0.4:
-            raise ValueError(f"thickness must be > {ENGRAVE_DEPTH + 0.4:g} mm to engrave")
+            raise ParamError(f"thickness must be > {ENGRAVE_DEPTH + 0.4:g} mm to engrave",
+                             "thickness")
         for c in self.clearances:
             replace(self.joint, clearance=c).validated()
         return self

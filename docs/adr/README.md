@@ -43,12 +43,13 @@ re-litigating it.
 | [0017](0017-pieces-as-own-objects-owned-by-the-split.md) | Pieces are own objects, owned and kept in sync by the split (Q2) | Accepted |
 | [0018](0018-per-seam-settings-as-text-with-anchors.md) | Per-seam settings as text lines that follow their seam | Accepted |
 | [0019](0019-gui-layer-hook-task-panel-transactions.md) | GUI layer: view providers through a hook, task panel in one transaction | Accepted |
-| [0020](0020-coupon-as-parametric-object.md) | Clearance coupon as a parametric object made by the split itself | Accepted |
+| [0020](0020-coupon-as-parametric-object.md) | Clearance coupon as a parametric object made by the split itself | Accepted (default series and task panel: 0026) |
 | [0021](0021-seam-grid-suggestion-sketch.md) | Suggest a seam grid as an editable sketch | Accepted |
 | [0022](0022-jigsaw-neck-parameters.md) | Jigsaw joint by head diameter, reach and neck width in mm | Accepted (validation extended by 0023; `JointDepth` renamed by 0024; defaults by 0025) |
 | [0023](0023-joint-must-lock-after-clearance.md) | A joint must still lock after the clearance | Accepted |
 | [0024](0024-rename-joint-depth-to-reach.md) | Rename `JointDepth` to `JointReach` | Accepted |
 | [0025](0025-calibrated-defaults-m5.md) | Calibrated defaults from the M5 coupon prints | Accepted |
+| [0026](0026-coupon-task-panel.md) | A task panel to make and edit coupons (range, step, thickness) | Accepted |
 
 ## Template
 

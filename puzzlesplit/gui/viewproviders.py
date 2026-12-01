@@ -46,8 +46,11 @@ class _ViewProvider:
         return None
 
 
-class ViewProviderSplit(_ViewProvider):
-    ICON = "Split.svg"
+class _Editable(_ViewProvider):
+    """An object with a task panel: double-click, context menu, ``creating`` for the panel
+    a command opens right after making the object (Cancel removes it again)."""
+
+    EDIT_TEXT = ""
 
     def __init__(self, vobj):
         self.creating = False
@@ -59,16 +62,14 @@ class ViewProviderSplit(_ViewProvider):
         self.creating = getattr(self, "creating", False)
         self.panel = getattr(self, "panel", None)
 
-    def claimChildren(self):
-        return [p for p in getattr(self.Object, "Pieces", []) if p is not None]
+    def make_panel(self, obj, creating):
+        raise NotImplementedError
 
     def setEdit(self, vobj, mode=0):
         if mode != 0:
             return None
-        from .task_split import SplitTaskPanel   # imported late: needs a running GUI
-
         creating, self.creating = self.creating, False
-        self.panel = SplitTaskPanel(vobj.Object, creating=creating)   # kept for tests
+        self.panel = self.make_panel(vobj.Object, creating)   # kept for tests
         Gui.Control.showDialog(self.panel)
         return True
 
@@ -89,15 +90,28 @@ class ViewProviderSplit(_ViewProvider):
         from PySide import QtGui
 
         action = QtGui.QAction(QtGui.QIcon(icon_path(self.ICON)),
-                               App.Qt.translate("PuzzleSplit", "Edit split"), menu)
+                               App.Qt.translate("PuzzleSplit", self.EDIT_TEXT), menu)
         action.triggered.connect(lambda: edit(vobj.Object))
         menu.addAction(action)
 
 
-def edit(split):
-    """Open the task panel of ``split``, in the split's own document (the tree shows every
-    open document; the active one may be another)."""
-    Gui.getDocument(split.Document.Name).setEdit(split.Name, 0)
+class ViewProviderSplit(_Editable):
+    ICON = "Split.svg"
+    EDIT_TEXT = App.Qt.QT_TRANSLATE_NOOP("PuzzleSplit", "Edit split")
+
+    def claimChildren(self):
+        return [p for p in getattr(self.Object, "Pieces", []) if p is not None]
+
+    def make_panel(self, obj, creating):
+        from .task_split import SplitTaskPanel   # imported late: needs a running GUI
+
+        return SplitTaskPanel(obj, creating=creating)
+
+
+def edit(obj):
+    """Open the task panel of a split or coupon, in the object's own document (the tree
+    shows every open document; the active one may be another)."""
+    Gui.getDocument(obj.Document.Name).setEdit(obj.Name, 0)
 
 
 class ViewProviderPiece(_ViewProvider):
@@ -146,8 +160,14 @@ class ViewProviderPiece(_ViewProvider):
         self.normal = (state or {}).get("normal")
 
 
-class ViewProviderCoupon(_ViewProvider):
+class ViewProviderCoupon(_Editable):
     ICON = "Coupon.svg"
+    EDIT_TEXT = App.Qt.QT_TRANSLATE_NOOP("PuzzleSplit", "Edit coupon")
+
+    def make_panel(self, obj, creating):
+        from .task_coupon import CouponTaskPanel   # imported late: needs a running GUI
+
+        return CouponTaskPanel(obj, creating=bool(creating))
 
 
 def attach(obj):

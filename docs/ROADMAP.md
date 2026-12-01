@@ -57,7 +57,7 @@ met and `STATUS.md` has been updated. Requirement IDs refer to [`SPEC.md`](SPEC.
 - Found while calibrating: `JointDepth` renamed to `JointReach`
   ([ADR-0024](adr/0024-rename-joint-depth-to-reach.md), done 2026-11-29); defaults from the
   coupon prints ([ADR-0025](adr/0025-calibrated-defaults-m5.md), done 2026-12-01); a task
-  panel to edit a coupon directly (owner's wish, for test series).
+  panel to make and edit coupons ([ADR-0026](adr/0026-coupon-task-panel.md), done 2026-12-01).
 - Log the prints in `docs/prints/`.
 - **DoD:** SPEC §8 is met. **MVP reached.**
 

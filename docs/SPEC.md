@@ -1,6 +1,6 @@
 # PuzzleSplit — Specification
 
-Status: **Draft v0.10** · Last updated: 2026-11-29 · Owner: Paul Baier
+Status: **Draft v0.11** · Last updated: 2026-11-29 · Owner: Paul Baier
 
 This document defines **what** PuzzleSplit does. **Why** a decision was made lives in
 [`adr/`](adr/README.md). **Where we are** lives in [`STATUS.md`](STATUS.md). **What comes next**
@@ -222,10 +222,13 @@ joint gets at most one joint warning: the first that applies, in the order of th
 
 ### 5.6 Test coupon
 - **FR-60 MUST** Provide a command and a script function that create coupon pieces for a chosen
-  joint type and parameters at a series of clearances (default 0.00 to 0.30 mm in 0.05 mm steps;
+  joint type and parameters at a series of clearances (default 0.00 to 0.10 mm in 0.02 mm steps;
   0.00 is the joint exactly as drawn, owner's wish 2026-11-29).
   Optionally (on by default), each pair carries its clearance value, engraved on both halves
-  ([ADR-0020](adr/0020-coupon-as-parametric-object.md)).
+  ([ADR-0020](adr/0020-coupon-as-parametric-object.md)). The command opens a task panel where
+  the joint (with its drawing), the series (from, to, step; at least 0.01 mm, at most 20
+  pairs), the thickness and the engraving are set before the coupon is kept; a double-click on
+  a coupon opens the same panel ([ADR-0026](adr/0026-coupon-task-panel.md)).
 
 ### 5.7 Scripting API
 - **FR-70 MUST** Make all functionality reachable from Python without the GUI:

@@ -341,15 +341,82 @@ def test_split_command_and_panel():
 
 
 def test_coupon_command():
-    from puzzlesplit import make_split
+    """Coupon command opens its panel (ADR-0026): series, thickness, OK, Cancel, edit."""
+    from puzzlesplit import make_coupon, make_split
     from puzzlesplit.gui import viewproviders as vp
+    from puzzlesplit.gui.task_coupon import CouponTaskPanel
 
     doc = App.newDocument("SmokeCoupon")
     Gui.Selection.clearSelection()
     Gui.runCommand("PuzzleSplit_Coupon")
     coupon = next((o for o in doc.Objects if o.Name.startswith("Coupon")), None)
-    check("coupon command", coupon is not None and len(coupon.Shape.Solids) == 14
-          and isinstance(coupon.ViewObject.Proxy, vp.ViewProviderCoupon) and not stale(doc))
+    panel = _panel(coupon) if coupon is not None else None
+    check("coupon command opens its panel at once, nothing computed yet", coupon is not None
+          and isinstance(coupon.ViewObject.Proxy, vp.ViewProviderCoupon)
+          and isinstance(panel, CouponTaskPanel) and Gui.Control.activeDialog()
+          and coupon.Shape.isNull() and panel.status.text().startswith("Not made yet"),
+          coupon.State if coupon else None)
+    w = panel.widgets
+    check("coupon panel shows the default series",
+          (w["From"].value(), w["To"].value(), w["Step"].value()) == (0.0, 0.1, 0.02)
+          and panel.preview.text().startswith("6 pairs") and panel.sketch.paint_error is None,
+          panel.preview.text())
+    w["To"].setValue(0.2)
+    w["Step"].setValue(0.05)
+    w["Thickness"].setValue(3.5)
+    check("coupon panel preview follows the fields",
+          panel.preview.text() == "5 pairs: 0.00, 0.05, 0.10, 0.15, 0.20", panel.preview.text())
+    applied = panel.apply()
+    check("coupon panel writes series and thickness", applied
+          and list(coupon.Clearances) == [0.0, 0.05, 0.1, 0.15, 0.2]
+          and abs(coupon.Thickness.Value - 3.5) < 1e-9 and len(coupon.Shape.Solids) == 10
+          and not stale(doc), list(coupon.Clearances), panel.status.text())
+    w["Step"].setValue(0.01)
+    w["To"].setValue(0.5)
+    check("coupon panel refuses too many pairs and marks Step", panel.apply() is False
+          and panel.marked is w["Step"] and not panel.error.isHidden()
+          and len(coupon.Clearances) == 5, panel.error.text())
+    w["To"].setValue(0.2)
+    w["Step"].setValue(0.05)
+    w["JointWidth"].setValue(8.0)
+    w["JointNeckWidth"].setValue(4.0)
+    check("coupon panel warns about a short neck", panel.sketch.short_neck, panel.sketch.caption)
+    w["JointWidth"].setValue(6.0)
+    w["JointNeckWidth"].setValue(3.0)
+    check("coupon OK closes and keeps it", panel.accept() and not Gui.Control.activeDialog()
+          and doc.getObject(coupon.Name) is not None and not stale(doc))
+
+    coupon.ViewObject.Proxy.doubleClicked(coupon.ViewObject)
+    panel = _panel(coupon)
+    check("double-click opens the coupon panel", isinstance(panel, CouponTaskPanel)
+          and (panel.widgets["From"].value(), panel.widgets["To"].value(),
+               panel.widgets["Step"].value()) == (0.0, 0.2, 0.05)
+          and abs(panel.widgets["Thickness"].value() - 3.5) < 1e-9)
+    panel.widgets["Thickness"].setValue(5.0)
+    panel.widgets["Step"].setValue(0.1)
+    panel.apply()
+    panel.reject()
+    check("Cancel restores the coupon", abs(coupon.Thickness.Value - 3.5) < 1e-9
+          and len(coupon.Clearances) == 5 and not Gui.Control.activeDialog()
+          and not stale(doc), coupon.Thickness, list(coupon.Clearances))
+
+    before = {o.Name for o in doc.Objects}
+    Gui.runCommand("PuzzleSplit_Coupon")
+    new = [o for o in doc.Objects if o.Name not in before]
+    if new:
+        _panel(new[0]).reject()
+    check("Cancel on a new coupon removes it", len(new) == 1 and not Gui.Control.activeDialog()
+          and {o.Name for o in doc.Objects} == before, [o.Name for o in doc.Objects])
+
+    custom = make_coupon(doc, clearances=[0.0, 0.03, 0.1], engrave=False)
+    doc.recompute()
+    vp.edit(custom)
+    panel = _panel(custom)
+    keep = not panel.custom_note.isHidden() and panel.clearances() == (0.0, 0.03, 0.1)
+    panel.widgets["Thickness"].setValue(4.0)
+    check("a script's list is kept unless the series changes", keep and panel.accept()
+          and list(custom.Clearances) == [0.0, 0.03, 0.1]
+          and abs(custom.Thickness.Value - 4.0) < 1e-9, list(custom.Clearances))
 
     box, sketch = plate(doc)
     split = make_split(box, [sketch], joint="dovetail", joint_width=10, joint_reach=6)
@@ -360,8 +427,13 @@ def test_coupon_command():
     Gui.runCommand("PuzzleSplit_Coupon")
     new = [o for o in doc.Objects if o.Name not in before and o.Name.startswith("Coupon")]
     check("coupon takes the joint of a selected piece", len(new) == 1
-          and new[0].JointType == "Dovetail" and abs(new[0].JointWidth.Value - 10) < 1e-9,
+          and new[0].JointType == "Dovetail" and abs(new[0].JointWidth.Value - 10) < 1e-9
+          and _panel(new[0]).widgets["JointType"].currentData() == "Dovetail",
           [(o.Name, o.JointType) for o in new])
+    if new:
+        closed = _panel(new[0]).accept() and not Gui.Control.activeDialog()
+        check("OK without Apply makes the coupon", closed and len(new[0].Shape.Solids) == 12
+              and not stale(doc), new[0].State)
     App.closeDocument(doc.Name)
 
 

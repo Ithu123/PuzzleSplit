@@ -161,6 +161,9 @@ Double-click any split. The *Joint* box now has *Reach* (was *Depth*) and *Neck 
 
 ## 7. Coupon (FR-60)
 
+Since ADR-0026 the command opens a panel and the default series is 0.00–0.10 (6 pairs);
+see §9 *Coupon panel*. The ticks below are from before.
+
 - [x] **(re-test)** With nothing selected, *Clearance coupon*: a `Coupon` with **7** pairs
       (four in the first row, three in the second) appears to the right of the model, values
       `0.00` … `0.30` engraved and readable on both halves of each pair. (0.00 added on your
@@ -218,6 +221,31 @@ Restart FreeCAD first.
       smaller head." Set *Reach* 10: the hint goes away. *Cancel*.
 - [ ] Splits saved before this change keep their values (open `build/gui_test_document.FCStd`
       if it holds a split: *Clearance* and the joint are as before).
+
+### Coupon panel (ADR-0026)
+
+Restart FreeCAD first.
+
+- [ ] With nothing selected, *Clearance coupon*: the task panel opens **at once**, with the
+      boxes *Joint* (with the joint drawing), *Clearances* (*From* 0.00, *To* 0.10, *Step*
+      0.02, below: "6 pairs: 0.00, 0.02, …") and *Coupon* (*Thickness*, *Engrave*; status
+      "Not made yet: Apply or OK makes the pairs."). Nothing is shown in the 3D view yet.
+- [ ] Set *To* 0.20, *Step* 0.05, *Thickness* 3.5 mm: the line below the fields says
+      "5 pairs: 0.00, 0.05, 0.10, 0.15, 0.20". *Apply*: now the coupon is made, to the right
+      of the model, with 5 pairs, 3.5 mm high; the view zooms to fit; the status line says how
+      long it took.
+- [ ] Set *Step* 0.01 and *To* 0.50, *Apply*: a red message at the top says 51 pairs are too
+      many, *Step* is marked, the coupon does not change. Set *Step* 0.05 again.
+- [ ] Set *Width* 8 and *Neck width* 4: the text under the joint drawing turns orange
+      ("Short neck"). Set them back to 6 and 3. *OK* closes the panel.
+- [ ] Double-click the coupon: the panel shows 0.00 / 0.20 / 0.05 and 3.5 mm. Change
+      *Thickness*, *Apply*, then *Cancel*: the coupon is as before. Right-click the coupon:
+      the menu has *Edit coupon*.
+- [ ] *Clearance coupon* again, then *Cancel* right away: the new coupon is gone.
+- [ ] Select a split (or click one of its pieces), *Clearance coupon*: the panel shows that
+      split's joint. *OK* without *Apply*: the coupon is made and the panel closes.
+- [ ] Your workflow: make one coupon for a test series, then change it in the panel for the
+      next variant instead of making a new one. Note what is still awkward.
 
 ## Notes
 

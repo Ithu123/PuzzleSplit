@@ -19,7 +19,7 @@ to push while any unchecked `BLOCKER(push)` line exists. Tick the box (`[x]`) to
 
 - Nothing open.
 
-No ADR is *Proposed*; 0001–0024 are all decided.
+No ADR is *Proposed*; 0001–0026 are all decided.
 
 ## Decided, not implemented yet
 
@@ -59,7 +59,15 @@ No ADR is *Proposed*; 0001–0024 are all decided.
 - ADR-0024 (SPEC v0.9): `JointDepth` → `JointReach` (`joint_depth` → `joint_reach`) in code,
   properties, panel and tests; old files converted on restore (`properties.upgrade`),
   `joint_depth=` raises a TypeError naming `joint_reach`. GUI checklist §9 is open.
-- 186 tests green, GUI smoke test OK (43 checks).
+- M5 coupon prints logged ([prints/](prints/README.md)): the 0.54 mm neck of the old default
+  jams; a 2.4 mm neck works, but its corners still stick most; best 0.02 mm on the MK4S.
+- ADR-0025 (SPEC v0.10): defaults clearance 0.02 mm, jigsaw 6/8/3 mm; no corner radius; the
+  joint drawing warns about necks under 1.5 mm (`core.joints.short_neck`). GUI checklist §9.
+- ADR-0026 (SPEC v0.11): the coupon command opens a task panel (joint with drawing, series
+  from/to/step, thickness, engraving; OK/Cancel in one transaction); double-click and
+  *Edit coupon* edit it. `core.coupon.clearance_series`/`series_of`; default series
+  0.00–0.10 in 0.02; a script's own list is kept unless the series is changed.
+- 203 tests green, GUI smoke test OK (54 checks).
 - Repository URL: `https://github.com/Ithu123/PuzzleSplit` in `package.xml` (2026-12-01;
   was the placeholder `OWNER`, ADR-0012/0013).
 
@@ -76,29 +84,13 @@ No ADR is *Proposed*; 0001–0024 are all decided.
 
 ## Next steps
 
-1. M5, owner: print three jigsaw coupons, made in the GUI like any user would (owner's wish:
-   calibration is the users' workflow too, so no agent scripts for the coupons). All with
-   `Thickness` 3.5 mm and `Clearances` 0.00, 0.02, 0.04, 0.06, 0.08, 0.10; seam along X
-   (as the first print). Reason: [first coupon log](prints/2026-11-29-coupon-jigsaw-8-8-4.md).
-
-   | Coupon | Head / reach / neck width | Neck length | Lock per side | Rib for joints |
-   |---|---|---|---|---|
-   | A (as before) | 8 / 8 / 4 mm | 0.54 mm | 2.0 mm | 18.4 mm |
-   | B (more reach) | 8 / 10 / 4 mm | 2.54 mm | 2.0 mm | 22.4 mm |
-   | C (smaller head) | 6 / 8 / 3 mm | 2.40 mm | 1.5 mm | 18.4 mm |
-
-   M5, agent (owner's wish, 2026-11-29): **coupons must be editable directly** for test
-   series; today the owner creates a new coupon for every variant. Task panel for the coupon,
-   opened by double-click like the split's (joint type and size with the joint drawing,
-   clearances, thickness, engraving). The property view works but is not enough (checklist
-   §7). Needs a SPEC note under FR-60 and GUI checklist entries.
-2. M5, agent, after that print: if the neck corners still jam, propose an ADR for a corner
-   radius at the jigsaw neck (FR-20); decide the coupon's default clearance range (FR-60,
-   today 0.00–0.30 in 0.05 steps, far too coarse on the owner's MK4S); calibrate the SPEC §7
-   defaults; write a user guide for calibrating with the coupon (later part of the README).
+1. M5, owner: GUI checklist §9 (calibrated defaults, short-neck hint, coupon panel). Print a
+   coupon on the Bambu Lab H2S (owner, 2026-12-01: checks the default series 0.00–0.10 and the
+   0.02 mm default on a second printer) and log it in `prints/`.
+2. M5, agent: a user guide for calibrating with the coupon (later part of the README).
 3. M5: the owner's real CD page has 2 mm ribs; for the acceptance print one rib must be
-   widened to 2 × (`JointReach` + `MinWall`) in `CD-Ordnerseite.py`, once the joint size is
-   known. Then print the reference projects. Then the seam grid sketch (ADR-0021).
+   widened to 2 × (`JointReach` + `MinWall`) = 18.4 mm in `CD-Ordnerseite.py` (joint size
+   now known, ADR-0025). Then print the reference projects with the new defaults. Then the seam grid sketch (ADR-0021).
 4. Later: pick manual joint positions in the 3D view; live preview in the split panel (today
    the pieces update on *Apply*).
 
@@ -106,7 +98,7 @@ No ADR is *Proposed*; 0001–0024 are all decided.
 
 - Material-height rows are 1 mm apart across the seam; features narrower than that between
   two rows can be missed (ADR-0014). Exact along the seam.
-- Junction zones (17 mm) are conservative for right angles; on acute crossings a knob may still
+- Junction zones (16 mm with the ADR-0025 defaults) are conservative for right angles; on acute crossings a knob may still
   come close to the other seam (ADR-0015). FR-40 would report a broken piece.
 - Seams drawn exactly on vertical model faces → coincident faces in booleans (ADR-0005).
 - Per-seam settings follow their seam by anchor points (ADR-0018). A seam moved by more than
@@ -119,7 +111,8 @@ No ADR is *Proposed*; 0001–0024 are all decided.
   (`tests/test_m4_gui_support.py` checks the existing ones).
 - The seam overlay, colours and icons are only checked by eye (testing-gui.md); the smoke test
   only checks the logic.
-- A default coupon (7 pairs) recomputes in ≈ 3 s (engraving ≈ 0.1 s per half).
+- A default coupon (6 pairs) recomputes in ≈ 2.5 s (engraving ≈ 0.1 s per half). The
+  command does not compute it; *Apply*/*OK* in its panel does (owner, ADR-0026).
 - View providers for headless files rely on `slotActivateDocument` coming after the restore
   (measured in FreeCAD 1.1.4; the GUI smoke test checks it). Re-check on new FreeCAD versions.
 - Recomputing only the split (`split.recompute()`, "Recompute object" in the GUI) leaves
@@ -136,11 +129,14 @@ No ADR is *Proposed*; 0001–0024 are all decided.
 - From the ADR review (2026-11-29): the coupon lays every seam along X; printers differ in X
   and Y, so M5 may want one pair turned by 90°. Set the coupon `Thickness` to the real
   material height of the joints when calibrating. Persistent, accepted warnings (e.g.
-  `butt-section`) notify on every recompute; an "acknowledge" option may be needed. Corner
-  radius at the neck (FR-20) and a narrow-neck printability warning: after M5 (ADR-0022).
-- With reach = head diameter (the default jigsaw) the neck is only 0.54 mm long. The first
-  coupon print (2026-11-29) jams at the neck corners while the head has play: the default
-  shape very likely needs a longer neck and/or a corner radius.
+  `butt-section`) notify on every recompute; an "acknowledge" option may be needed.
+- The calibrated defaults (ADR-0025) come from one printer (MK4S, PLA). 0.02 mm may not
+  assemble on less accurate printers; users must run a coupon. The short-neck limit 1.5 mm
+  is an estimate between 0.54 mm (jams) and 2.4 mm (fine).
+- The jigsaw's neck corners are still where joints stick most, clearly at larger clearances
+  (owner, coupons A/B/C). Corner radius (FR-20) postponed until a few real projects are done.
+- The dovetail shares `JointWidth`: with the new 6 mm default it is only 1.7 mm wide at the
+  seam (reach 8 mm, 15°). Not printed yet; it may need its own width.
 - ADR-0023 refuses only an undercut ≤ 0. A small positive undercut (e.g. 0.1 mm) passes but
   may not hold in print; the warning threshold comes from the M5 coupon prints.
 
@@ -169,3 +165,6 @@ No ADR is *Proposed*; 0001–0024 are all decided.
 | 2026-11-29 | Claude Opus 5.5 | M5 started. Owner: coupons are made in the GUI like any user (no agent scripts). Print log format (`docs/prints/README.md`) and first entry: coupon 8/8/4, 1 mm, MK4S: > 0.10 mm too loose, at 0.00 the knob jams only at the 0.54 mm neck corners. Next print planned: coupons A/B/C at 3.5 mm, 0.00–0.10 in 0.02 steps. Coupon task panel moved from *later* to M5 (owner). ADR-0024 proposed and accepted (`JointDepth` → `JointReach`, owner's finding) and implemented (upgrade of old files, error for `joint_depth=`; SPEC v0.9; checklist §9). Owner's 3MF coupons A/B/C checked read-only before printing (dimensions and gaps exact), log entry started. 186 tests green, GUI smoke OK. |
 | 2026-12-01 | Claude Opus 5.5 | Committed and pushed M5 print log (87749e5) and ADR-0024 (50b0313). Repository URL in `package.xml` set to `github.com/Ithu123/PuzzleSplit` (owner). |
 | 2026-12-01 | Claude Opus 5.5 | README: development setup (clone, hooks, dev install, tests, `build/` not in git) for the owner's second PC; status line updated (alpha, M5). |
+| 2026-12-01 | Claude Opus 5.5 | Coupons A/B/C evaluated with the owner (log + photo): neck hypothesis confirmed, 0.02 mm best. ADR-0025 accepted (owner's choices) and implemented: defaults 0.02 mm and 6/8/3 mm, short-neck hint in the joint drawing (caption height follows its text), tests pinned to explicit values where they test ADR-0022/0023 tables; SPEC v0.10. ADR-0026 proposed (coupon task panel, owner's wish). 195 tests green, GUI smoke OK (44 checks). |
+| 2026-12-01 | Claude Opus 5.5 | Owner corrected the A/B/C finding (neck corners still stick most; corner radius after a few projects): log, ADR-0025, SPEC, STATUS fixed. ADR-0026 accepted (default 0.00–0.10; owner tests on an H2S) and implemented: coupon task panel (`gui/task_coupon.py`, shared `_Editable` view provider), `clearance_series`, coupon errors name their field; SPEC v0.11, checklist §9; panel rendered offscreen and checked. 203 tests green, GUI smoke OK (54 checks). |
+| 2026-12-01 | Claude Opus 5.5 | Owner: creating a coupon took unexpected time. The command now only creates the object and opens the panel; *Apply*/*OK* computes it (ADR-0026 decision 1, checklist §9). GUI smoke OK (55 checks). |
